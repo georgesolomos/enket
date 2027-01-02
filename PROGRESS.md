@@ -17,30 +17,27 @@ edits on desktop and emulated phone. No physical phone or national sweep.
 The separate dependency refresh `8a88610` passed coverage, type-aware lint,
 worker parity, both builds, and browser suites with one wide-screen skip.
 
-Testing guide review from `930ec23` verified four Node cases and the
-phone entry journeys (11 site and 14 showcase checks including setup).
-Checked links and CI listings. No application edits, full suites, or
-private replays in this review.
+Roadmap review from `12d3408` checked the delivery order, links, and
+existing static checks against the proposed scope. Documentation only.
+No new application checks or private replays. No pending implementation.
+
+For the later P13e.7 handover, start with 5024 and 2113 at 10 kW solar
+and 32 kWh usable. Retain .enket/remaining/baseline.json, the store and
+ledger in .enket/catalogues/8dc38cc5/, .enket/remaining/split/,
+.enket/market-jan01, .enket/owner-plans.json, and .enket/nation/confirmed.json.
+Preserve selectors and the preview.
 
 ## Next steps
 
-> Complete [P13e.7](ROADMAP.md#p13e7-comparison-clarity-and-usability).
-> Help a household find offers it can use and keep its shortlist.
-> First replay 5024 and 2113 with 10 kW solar and 32 kWh usable.
-> Reconcile circuit, access, and price in src/national/access.ts,
-> site/ComparisonView.svelte, and audit/market/coverage.mjs. Use
-> .enket/remaining/baseline.json, the store and ledger in
-> .enket/catalogues/8dc38cc5/,
-> .enket/remaining/split/, .enket/market-jan01, .enket/owner-plans.json,
-> and .enket/nation/confirmed.json. Preserve selectors and the preview.
->
-> Separate Matches, Restricted, and Unpriced. Audit missing prices,
-> group equivalent tariffs including ENGIE, and clarify coverage.
-> Verify exclusions before opt-in local preferences. Record the
-> visit-only exception before enabling storage. Finish How Enket works.
-> Check all roadmap criteria, exact references, conditions, privacy,
-> recovery, and all four homes offline on desktop and phone. Run
-> [local checks](TESTING.md#running-the-checks) and private replays.
-> Verify and commit each milestone locally. Stop at P13e.7 acceptance
-> or documented blockers after independent work. No scheduled curves,
-> P13e.8 work, activation, hosting, publication, or push.
+> Complete [Tighten static checks](ROADMAP.md#tighten-static-checks).
+> Catch mistakes that could hide a restriction or a failed refresh while
+> preserving the household comparison. First run
+> `mise exec -- npm run check:static`. Inspect package.json, .oxlintrc.json,
+> the TypeScript projects, and .github/workflows/check.yml. No private inputs needed.
+> Trial low-noise rules, align formatting and readability checks, then
+> review entry points and browser boundaries. Keep type-aware lint advisory
+> under [the current decision](DECISIONS.md#static-checks). Demonstrate a
+> failure in scratch, remove it, and document material exceptions. Run
+> [applicable checks](TESTING.md#running-the-checks), verify each milestone,
+> and commit locally. Stop at roadmap acceptance and hand over to P13e.7.
+> No bulk rewrites, catalogue changes, hosting, publication, or push.

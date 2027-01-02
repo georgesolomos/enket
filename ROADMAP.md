@@ -8,15 +8,17 @@ Finding no benefit is a useful answer. Missing evidence is a separate gap.
 
 ## Phases and completion criteria
 
-**Private comparison · P13e.7 is next.** A household in 5024 can see two
-Origin Battery Earner offers with the same main rates. Different hot-water
-charges can change the bill. The next comparison must help the household
-tell those offers apart and keep the right one on its shortlist.
+**Private comparison · Tighten static checks before P13e.7.**
+A household in 5024 can see two Origin Battery Earner offers with the
+same main rates. Different hot-water charges can change the bill. The
+next comparison must help the household tell those offers apart and
+keep the right one on its shortlist.
 
 ### P13. Harden and run a public beta
 
 | Order | Household question | Finish with |
 | --- | --- | --- |
+| [Static checks](#tighten-static-checks) | Will routine code edits leave my comparison intact? | Focused checks in the existing workflow |
 | [P13e.7](#p13e7-comparison-clarity-and-usability) | Which offers can I use and keep? | A tested shortlist on desktop and phone |
 | [P13e.8](#p13e8-catalogue-maintenance-and-final-acceptance) | Can I trust it after prices change? | A reproducible private catalogue and review |
 | [P13f](#p13f-verify-the-release-candidate) | Will it work on my phone after a failed update? | An authorised hosted trial and owner decision |
@@ -56,6 +58,32 @@ when extending terms or rules. Track
 as the catalogue changes, including supplementary tariffs, demand and
 solar profiles, and artwork. Recheck the actual output at P13e.8.
 
+### Tighten static checks
+
+**Could an edit silently drop a restriction or miss a failed refresh?**
+Spend one maintenance pass on checks that catch mistakes like these.
+Use the existing tools and CI jobs. Keep the comparison unchanged.
+
+- Trial Oxlint rules for explicit `any`, compiler suppressions, and unused
+  lint exceptions. Enable rules that pass cleanly or need only local fixes.
+  Check for unhandled and misused promises in production `src/`. Keep the
+  [current advisory status](DECISIONS.md#static-checks) unless the owner
+  approves a change.
+  Match the [readability review](TESTING.md#readability-review)
+  to [the review threshold](AGENTS.md#readability). Keep it advisory.
+- Share one file list between Prettier’s write and check commands.
+  Include maintained configuration and site HTML. Align editor defaults
+  and preserve source evidence, private files, and generated output.
+- Check which maintained entry points escape type checking and what the
+  [browser boundary tests](test/integration/engine/boundary.test.ts)
+  already protect. Close small gaps here. Leave catalogue changes to
+  P13e.7 and P13e.8. Avoid a repository-wide migration or style rewrite.
+
+**Pass when** a temporary mistake demonstrates a new check, the
+[applicable checks](TESTING.md#running-the-checks) pass on clean inputs,
+and local and CI commands agree. Record material exceptions in the
+[testing guide](TESTING.md). Stop before changing household behaviour.
+
 ### P13e.7. Comparison clarity and usability
 
 [Offer tabs](#separate-unpriced-plans) · [ENGIE](#compare-similar-engie-offers) ·
@@ -64,16 +92,16 @@ solar profiles, and artwork. Recheck the actual output at P13e.8.
 
 Match the circuit first. Keep the two 5024 circuit tariffs separate.
 Group equivalent tariffs from one retailer only after checking supply,
-usage, allowances,
-Complete the six checks below
-with exclusions before saving. Keep settings in memory until the opt-in
-exception is recorded.
+usage, allowances, discounts, restrictions, and export terms.
+Complete the six checks below with exclusions before saving.
+Keep settings in memory until the opt-in exception is recorded.
 
 #### Separate unpriced plans
 
 **Which offers could I compare if I knew one more term?** After
 matching the supply and circuit, show each offer in one tab.
-Apply [access restrictions](src/national/access.ts) first.
+Apply [access restrictions](src/national/access.ts) first. Simplify the
+branches touched here separately from changes to the switching rules.
 
 - **Matches** has an annual comparison for this home and no known
   barrier to switching. Keep eligibility checks visible.
@@ -127,6 +155,11 @@ and the fixed coverage value in the snapshot and comparison. Distinguish
 which offers are listed, which can be priced, and who can switch. Keep
 fictional and private labels. Show wholesale exclusions, WA and NT limits,
 and missing terms where they affect a choice.
+
+While changing the labels, have the site type-check the
+[implementation](site/catalogue.js) directly. Verify that a broken export
+fails the check even if the [declaration](site/catalogue.d.ts) still agrees
+with its callers.
 
 **Pass when** every exact version, restriction, star, offer link, and
 shortlist action remains accessible. Check catalogue wording from entry
@@ -204,6 +237,11 @@ expanded candidate for a quiet refresh and a real substantial price
 change. The [January refresh](audit/market/refresh.md) and synthetic
 reset cover only part of this evidence.
 
+- Use strict TypeScript for new or substantially rewritten update steps.
+  Validate external records at entry and keep Node file access separate
+  from shared browser types. Reuse existing schemas and verify unchanged
+  results on the same inputs before changing rules. Leave historical
+  scripts alone unless the update procedure depends on them.
 - Give each catalogue edition a permanent snapshot ID. Record the Git
   revision that built it, the calculation rules, the build time, and
   references to the exact private inputs and review decisions.
