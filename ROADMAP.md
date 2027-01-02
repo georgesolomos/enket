@@ -183,10 +183,9 @@ Verify both milestones on desktop and phone across the
 #### How Enket works
 
 Finalise the existing [guide](site/ui/HowItWorks.svelte) against the
-expanded catalogue. Walk through one independently verified reversal,
-including effort, equal household needs, and where to find usage and
-generation. Explain why old grid readings can hide a new routine and
-why no NEM12 file is needed. Cover losses, reserve, export limits,
+expanded catalogue. Show how the same home can use different routines
+on different plans. Explain why old grid readings can hide a new routine
+and why no NEM12 file is needed. Cover losses, reserve, export limits,
 control, eligibility, average days, missing prices, and limited supply.
 Check sources, dates, privacy, corrections, and
 [offline return to the same shortlist](test/site/guide.spec.ts).

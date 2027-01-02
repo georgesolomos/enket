@@ -40,10 +40,8 @@ the mounted comparison. Back, Escape, and both return buttons restore
 the previous address, focus, draft, routine, and shortlist. Forward
 reopens the guide. Both addresses omit household details.
 
-The [fictional 2113 example](../test/site/guide.spec.ts) shows why a
-timer matters. Winter use leaves 11.2 kWh of the midday allowance for
-charging. After losses the home still buys about 1.9 kWh. Without grid
-charging it buys all 12 kWh outside free hours and the flat plan wins.
+Keep the [guide](../test/site/guide.spec.ts) short. Explain the household
+choice in everyday terms. Leave detailed inputs to Household settings.
 Keep actual conditions, missing prices, and dates beside each offer.
 
 ## Household settings

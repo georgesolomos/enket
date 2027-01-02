@@ -1,30 +1,21 @@
 # Enket · current work
 
-**2 January 2027 UTC · P13e.7 guide · Private comparison only**
+**2 January 2027 UTC · P13e.7 shorter guide · Private comparison only**
 
 ## Checkpoint
 
-From `6c615cd`. [What makes Enket different?](site/ui/HowItWorks.svelte)
-explains how the same dinner can draw on the grid, stored solar, or
-cheaper earlier purchases. The free allowance may also cover the house.
-Charging losses, reserve, and export limits can change which plan wins.
-Try Custom and set Grid charging to Never to test that choice. Regional
-patterns are estimates. No competitor ranking or actual savings claim.
+From `6b610ce`. The [guide](site/ui/HowItWorks.svelte) keeps the
+household choice between using, storing, and selling power. A shared
+free allowance or export limit can change the answer. Removed the
+worked timer calculation and two settings walkthroughs at the owner’s
+request. Kept four optional topics covering NEM12, switching, sources,
+and corrections. Ask the retailer to confirm eligibility and charges.
 
-Guide copy only. Verified on isolated copies to preserve concurrent work.
-On `35b045b` with the expanded section, 23 dispatch tests, four focused
-phone guide cases, check:coverage (2,314 tests, 99.42% lines, 95.33%
-branches, and four probes), both Svelte checks and builds, release,
-and 308 site cases passed. Inspected desktop and phone layouts.
-The [private walkthrough](audit/market/experience.md#local-review)
-passed 22 cases per width, unsupported 0872, and retry.
-
-With the saved-settings commit and final Custom wording, repeated
-static checks and the Storybook build. Stopped before another browser
-run at the owner’s request. Keep future copy-only checks focused.
-No shared UI or engine changes here. Skipped showcase journeys and
-worker parity. No private data or preview changes. Preserve concurrent
-offer, engine, documentation, and test edits.
+Focused checks only, as requested. Formatting, diff review, site build,
+release checks, and all four phone guide tests passed, including offline
+return, accessibility, and reflow. Skipped broader checks and private
+replays. No pricing, storage, or catalogue changes here. Preserve
+concurrent offer, comparison, test, and documentation edits.
 
 ## Next steps
 

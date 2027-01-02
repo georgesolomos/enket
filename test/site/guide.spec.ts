@@ -2,10 +2,7 @@ import { expect } from '@playwright/test'
 import { accessible } from '../showcase/fixture.ts'
 import { button, enter, test } from './fixture.ts'
 
-test('The guide explains the timer offline and preserves a partly entered home', async ({
-  page,
-  site,
-}) => {
+test('The guide opens offline and preserves a partly entered home', async ({ page, site }) => {
   const postcode = page.getByRole('textbox', { name: 'Postcode' })
   await postcode.fill('2113')
   const open = page.getByRole('link', { name: 'How Enket works' })
@@ -23,23 +20,12 @@ test('The guide explains the timer offline and preserves a partly entered home',
   ])
   await expect(guide.locator('details[open]')).toHaveCount(0)
   await expect(guide.getByRole('listitem')).toHaveText([/^Matches/, /^Restricted/, /^Unpriced/])
-  await guide.getByText('How a charging timer can change the winner').press('Enter')
-  await expect(guide.getByText(/Invented plans/)).toBeVisible()
-  // Independent of the tariff engine. This example has two daily loads and no solar.
-  const flat = 365 + (182 * 16 + 183 * 30.8) * 0.2
-  const fixed = 365 * 1.3
-  const winterShortfall = 12 - (30 - 18.8) * 0.95 ** 2
-  const timer = fixed + 183 * winterShortfall * 0.42
-  const noCharge = fixed + 365 * 12 * 0.42
-  const money = (n: number) =>
-    '$' + n.toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  const choices = guide.locator('dd')
-  await expect(choices.first()).toHaveText(
-    'Free hours costs about ' + money(timer) + ' a year. Flat costs ' + money(flat) + '.',
-  )
-  await expect(choices.last()).toHaveText(
-    'Flat stays at ' + money(flat) + '. Free hours rises to ' + money(noCharge) + '.',
-  )
+  await expect(guide.locator('summary')).toHaveText([
+    'Why doesn’t Enket import NEM12 files?',
+    'What to check before switching',
+    'Where the figures come from',
+    'How to report an error',
+  ])
   await guide.getByText('Why doesn’t Enket import NEM12 files?').press('Enter')
   await expect(guide.getByText(/2 kWh going to the grid/)).toBeVisible()
   await expect(guide.getByText(/applying new prices/)).toBeVisible()
