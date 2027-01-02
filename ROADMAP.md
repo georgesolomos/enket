@@ -34,7 +34,7 @@ Report missing answers separately.
 | [P13e.4 · Subscription plans](#p13e4-subscription-plans) | What if I exceed the allowance? | Planned |
 | [P13e.5 · Remaining national pricing coverage](#p13e5-remaining-national-pricing-coverage) | Could another tariff cost less after introductory credits end? | Planned |
 | [P13e.6 · Recommendation quality and sensitivity](#p13e6-recommendation-quality-and-sensitivity) | What would change my choice? | Planned |
-| [P13e.7 · Comparison clarity and usability](#p13e7-comparison-clarity-and-usability) | Which similar offers differ in ways that matter? | Planned |
+| [P13e.7 · Comparison clarity and usability](#p13e7-comparison-clarity-and-usability) | Which offers would I consider, and can I keep my choices? | Planned |
 | [P13e.8 · Catalogue maintenance and final acceptance](#p13e8-catalogue-maintenance-and-final-acceptance) | Can I rely on the comparison after a price reset? | Planned |
 | [P13f · Verify the release candidate](#p13f-verify-the-release-candidate) | Will the comparison work on my phone after an interrupted update? | Planned |
 | [P13g · Deploy the public beta](#p13g-deploy-the-public-beta) | Can I reproduce the verified choice from the public link? | Planned |
@@ -260,6 +260,49 @@ Verify search, current references, and unpriced alternatives on
 desktop and phone. Check keyboard navigation, focus,
 touch, reflow, doubled text, and offline return. Keep decision-changing
 conditions beside the result.
+
+###### Exclude retailers
+
+**Would I still save by leaving my retailer?** Start with all brands
+shown. Add **Retailers** to the [results filters](site/ui/PlanFilters.svelte).
+Offer a searchable checklist of local brands with plan counts, a visible
+hidden count, and **Show all retailers**. In plan details, offer
+**Hide all [brand] plans** with an immediate **Undo**. Both controls
+edit the same exclusions. Keep sister brands independent.
+
+**Pass when** hiding the leading brand updates recommendations and
+removes its offers from Matches, Restricted, and the shortlist. Check
+counts in each view. Preserve stars and keep a hidden current plan
+as the savings reference. Search cannot bring a hidden
+offer back. Test a single-retailer supply and an empty shortlist.
+**Show all retailers** preserves other filters. **Show all plans** clears
+exclusions too. Verify that restoring a brand brings back its starred
+plans without changing prices or access.
+
+###### Remember preferences on this device
+
+**Can I return without rebuilding my shortlist?** After exclusions work
+for one visit, offer **Remember on this device**, off by default. Explain
+what another user of this browser could see. Start with hidden brands,
+then cover custom rates, household limits, and starred plan versions.
+Use versioned `localStorage` for one home. Offer **Forget this home**
+to erase saved data and stop saving. Keep the current comparison usable.
+
+Offer to resume the saved home separately from starting fresh. Preserve
+[fresh bookmarks](DECISIONS.md#bookmark-a-home) and keep preferences out
+of links and requests. Reconfirm supply where needed. Keep eligibility
+answers, consent, and results out of storage. Record the opt-in exception
+to the [visit-only rule](DECISIONS.md#frontend-and-identity) before
+enabling persistence.
+
+**Pass when** a return visit restores opted-in choices offline with the
+loaded catalogue. Recalculate against current offers, flag unavailable
+stars, and never silently substitute another revision. Test a new brand,
+a different home, a shared link, and forgetting followed by reload.
+Check that declined, blocked, full, corrupt, or incompatible storage
+leaves comparison usable and never reports a failed save as successful.
+Verify both milestones on desktop and phone across the
+[four household journeys](test/plan-comparison.md#four-household-acceptance-cases).
 
 ###### How Enket works
 

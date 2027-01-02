@@ -10,7 +10,6 @@ before adding questions or calculations.
 
 ## Returning to a comparison
 
-- **Remember settings on this device.** Do households struggle to re-enter custom rates, limits, or a shortlist on a later visit? If so, test an explicit choice to remember or forget a home, including on a shared device.
 - **Save and open a household file.** Would someone need to move a comparison between devices or keep several homes? Revisit portable settings if that need arises. Keep the exchange [private](DECISIONS.md#privacy-and-transparency) and recalculate against verified offers. An old estimate cannot confirm a current price.
 
 ## Reading and comparing plans

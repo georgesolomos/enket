@@ -4,6 +4,17 @@
 passed locally. [P13e.3 · Controlled loads and supply](#next-steps)
 is next. The comparison remains private.**
 
+## Choosing retailers and returning later
+
+**2 January 2027 UTC · planned from c348d1b.**
+[P13e.7](ROADMAP.md#exclude-retailers) now covers hiding unsuitable
+retailers while retaining the current bill comparison, then opt-in
+[local preferences](ROADMAP.md#remember-preferences-on-this-device).
+Moved the latter from the post-beta backlog. No behaviour changed.
+Reviewed the documentation diff, links, and current filter behaviour.
+No runtime checks for this planning change. Separate supply and pricing
+edits remain outside this commit.
+
 ## Checking for plans
 
 **2 January 2027 UTC · from f4edad0.** The [loading screen](site/App.svelte)
