@@ -174,6 +174,16 @@ installation charge. At 3000 a small difference can reverse the pick.
 Keep [eligibility](#evidence-and-corrections), permissions, explicit
 charges, and unrelated holds independent of any estimate.
 
+**2 January 2027 · One listed supply charge.** Individual fact
+sheets established the first estimates but left many similar tariffs
+held. The owner now accepts a clearly flagged estimate where the
+tariff lists one daily fee and prices a single controlled circuit.
+Keep explicit fees and verified bundles first. Preserve multiple
+or ambiguous charges. The [replay](audit/market/remaining.md) also
+uses the stated 14.28¢ daily GreenPower charge once on matching
+$1 weekly bundles. The owner accepts the two-cent annual rounding
+difference. Missing tiers remain unresolved.
+
 **1 January 2027 · Recommend an ordinary switch first.** Previously a
 condition on a row let the household check eligibility after comparing
 prices. In

@@ -507,9 +507,24 @@ const green = z.tuple([
     tiers: z.tuple([z.object({ amount: z.literal('0.1428'), percentGreen: z.literal('1') })]),
   }),
 ])
+// ENGIE bundles, 2 January 2027. The owner accepts the published
+// GST-inclusive daily charge for both presentations of the same fee.
+// The weekly amount must agree to the nearest cent over seven days.
+const weeklyGreen = z.tuple([
+  z.object({
+    type: z.literal('FIXED_PER_WEEK'),
+    scheme: z.literal('GREENPOWER'),
+    tiers: z.tuple([z.object({ amount: z.literal('1.00'), percentGreen: z.literal('1.0') })]),
+    description: z
+      .string()
+      .regex(
+        /^To participate in the GreenPower accredited program a daily charge of 14\.28c \(inc GST\) will be applied to your[ \uFFFD]electricity bill\.$/,
+      ),
+  }),
+])
 /** Reconcile a 100% GreenPower package with the matching 14.28 c/day
  * inclusive fee. Return the other fees untouched on a mismatch. */
-export function bundledFees(c: Detail['electricityContract']) {
+export function bundledFees(c: Detail['electricityContract'], brand: string) {
   const items = fees.safeParse(c['fees']).data
   const included = /100% of your electricity will be matched with GreenPower/.test(
     JSON.stringify(c['incentives'] ?? []),
@@ -521,6 +536,14 @@ export function bundledFees(c: Detail['electricityContract']) {
       x.amount === '0.14' &&
       /GreenPower accredited program a daily charge of 14\.28c \(inc GST\)/.test(x.description),
   )
+  if (
+    included &&
+    brand === 'engie' &&
+    items &&
+    !items.some((x) => /greenpower/i.test(x.description)) &&
+    weeklyGreen.safeParse(c['greenPowerCharges']).success
+  )
+    return { remaining: items, greenDaily: '0.1428' }
   if (
     !items ||
     charges?.length !== 1 ||

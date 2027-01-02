@@ -125,6 +125,15 @@ const payment = z
 export const circuitEstimate =
   'Estimate uses the one daily charge on the fact sheet. Confirm any extra circuit or meter fee. An extra 10¢/day adds $36.50/year before discounts.'
 
+export const listedCircuitEstimate =
+  'Estimate uses the one listed daily charge. Confirm any extra circuit or meter fee. An extra 10¢/day adds $36.50/year before discounts.'
+
+/** Return the applicable fee warning for a sheet or tariff estimate.
+ * An explicit zero increment needs neither warning. */
+export function circuitWarning(checks: readonly string[]) {
+  return checks.find((check) => check === circuitEstimate || check === listedCircuitEstimate)
+}
+
 const circuit = z
   .strictObject({
     index: z.int().nonnegative(),

@@ -1,4 +1,4 @@
-import { circuitEstimate } from '../src/national/terms.ts'
+import { circuitWarning } from '../src/national/terms.ts'
 import type { Day, Row } from './model.ts'
 import { amount, energy, words, conditions } from './format.ts'
 import type { DetailHome, PlanGuide } from './ui/details.ts'
@@ -199,7 +199,7 @@ export function restrictions(row: Row) {
   if (exclusions.length) notes.push('Requires ' + conditions(exclusions) + '.')
   if (facts.enrolment === 'closed') notes.push('Closed to new customers.')
   if (facts.enrolment === 'disputed') notes.push('Enrolment disputed.')
-  if (row.checks.includes(circuitEstimate))
+  if (circuitWarning(row.checks))
     notes.push('Separate circuit. Estimate assumes no extra daily fee.')
   else if (facts.controlledLoad) notes.push('Separate circuit.')
   if (facts.vpp === 'required') notes.push('VPP membership required.')

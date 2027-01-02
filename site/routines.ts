@@ -1,4 +1,4 @@
-import { circuitEstimate } from '../src/national/terms.ts'
+import { circuitWarning } from '../src/national/terms.ts'
 import { storedWindow } from './offers.ts'
 import type { Query } from '../src/national/request.ts'
 import type { Row, Model } from './model.ts'
@@ -196,11 +196,11 @@ export function planPicks({
   ) {
     const key = row.facts.key
     const notes = tie ? ['Equal lowest cost'] : []
-    if (row.checks.includes(circuitEstimate))
+    if (circuitWarning(row.checks))
       notes.push('Check the circuit fee. An extra charge could change the pick.')
     else if (
       reference?.status === 'indicative' &&
-      versions[reference.key]?.checks.includes(circuitEstimate)
+      circuitWarning(versions[reference.key]?.checks ?? [])
     )
       notes.push('Check the circuit fee on your current plan.')
     return {

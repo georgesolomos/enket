@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { it } from 'node:test'
 import { recurring } from '../../test/fixtures/national.ts'
 import type { Recurring } from '../national/terms.ts'
-import { circuitEstimate } from '../national/terms.ts'
+import { circuitEstimate, listedCircuitEstimate, circuitWarning } from '../national/terms.ts'
 import { estimateCircuitFee } from './circuit-sheets.ts'
 
 function ausnet(): Recurring {
@@ -72,5 +72,22 @@ it('never replaces an explicit fee or extends the estimate to another circuit', 
     const original = structuredClone(row)
     estimateCircuitFee(row)
     assert.deepEqual(row, original)
+  }
+})
+
+it('estimates one listed charge for a single priced circuit without a reviewed sheet', () => {
+  const row = ausnet()
+  row.sha256 = '1'.repeat(64)
+  estimateCircuitFee(row, true)
+  assert.equal(row.automatic!.circuits[0]!.supplyAUD, '0')
+  assert.equal(circuitWarning(row.checks), listedCircuitEstimate)
+  assert.deepEqual(row.automatic!.holds, ['meter charge depends on installation'])
+  for (const fee of ['0', '0.12', null]) {
+    const other = ausnet()
+    other.sha256 = row.sha256
+    other.automatic!.circuits[0]!.supplyAUD = fee
+    estimateCircuitFee(other, fee !== null)
+    assert.equal(other.automatic!.circuits[0]!.supplyAUD, fee)
+    assert.equal(circuitWarning(other.checks), undefined)
   }
 })

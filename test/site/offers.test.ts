@@ -1,4 +1,4 @@
-import { circuitEstimate } from '../../src/national/terms.ts'
+import { circuitEstimate, listedCircuitEstimate } from '../../src/national/terms.ts'
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { createStaticCatalogue } from '../../src/national/snapshot.ts'
@@ -87,5 +87,8 @@ it('distinguishes an estimated circuit fee from an explicit zero in the listing'
   const row = example(10).find('Circuit')
   assert.doesNotMatch(restrictions(row), /assumes no extra daily fee/)
   row.checks.push(circuitEstimate)
+  assert.match(restrictions(row), /Estimate assumes no extra daily fee/)
+  row.checks.pop()
+  row.checks.push(listedCircuitEstimate)
   assert.match(restrictions(row), /Estimate assumes no extra daily fee/)
 })

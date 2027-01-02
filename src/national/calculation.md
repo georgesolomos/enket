@@ -309,6 +309,12 @@ retailer. An explicit range, conflicting prices, or an unsupported
 billing period still holds the affected total. See the
 [decision](../../DECISIONS.md#approximate-yearly-costs).
 
+On a [single listed charge](../../audit/market/remaining.md) the
+estimate counts the main supply once when one priced controlled
+circuit has no separate fee. Keep that assumption visible for picks,
+references, and shortlisted offers. Include the bundled GreenPower
+daily charge outside usage and supply discounts.
+
 For [fixed memberships](../../audit/market/switching.md#does-membership-pay),
 count the ongoing GST-inclusive fee once across the two seasons.
 Check who may join separately. A first-year waiver can reverse the

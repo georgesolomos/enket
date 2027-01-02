@@ -1,4 +1,4 @@
-import { circuitEstimate } from '../../src/national/terms.ts'
+import { circuitWarning } from '../../src/national/terms.ts'
 import type { Day, Row, Season } from '../model.ts'
 import { energy } from '../format.ts'
 import { priceTracks } from './clock.ts'
@@ -157,12 +157,10 @@ export function featureLines(rows: Row[], home: Home, prices: (row: Row) => Pric
     return { label, values: offers.map((offer) => offer[field]) }
   }
   const lines = [line('Free hours', 'hours'), line('Daily allowance', 'allowance')]
-  if (rows.some((row) => row.checks.includes(circuitEstimate)))
+  if (rows.some((row) => circuitWarning(row.checks)))
     lines.push({
       label: 'Circuit fee',
-      values: rows.map((row) =>
-        row.checks.includes(circuitEstimate) ? circuitEstimate : 'See plan details',
-      ),
+      values: rows.map((row) => circuitWarning(row.checks) ?? 'See plan details'),
     })
   if (home.solar) lines.push(line('Sell', 'sell'))
   if (rows.some((r) => r.facts.kind === 'recurring' && r.facts.reward))

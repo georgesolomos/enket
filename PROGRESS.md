@@ -3,6 +3,18 @@
 **2 January 2027 UTC · [P13e.5](audit/market/switching.md) passed
 locally. [P13e.6](#next-steps) is next. The comparison stays private.**
 
+## GreenPower and separate circuits
+
+From e5239e4, [GreenPower and circuit fees](audit/market/remaining.md)
+add $52.12 to two Ausgrid GreenPower examples over Everyday. At 3061
+with a battery alone, 10¢ extra per day could reverse the Flipped
+pick. The owner approved both rules. Check the circuit fee.
+
+Private b15e8b00 retained all scope and previous annual prices.
+Node 26 check and coverage passed 2,294 tests each, both builds,
+and 260 site cases. Final browser checks and the remaining prices
+follow. No activation or push.
+
 ## Metering notices
 
 **2 January 2027 UTC · from 34e47eb.** At 4000 on Energex with a

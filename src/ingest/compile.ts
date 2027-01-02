@@ -73,7 +73,7 @@ function dailySupply(c: Contract, holds: Set<string>) {
 }
 function costs(detail: Detail, holds: Set<string>, checks: string[]) {
   const c = detail.electricityContract
-  const { remaining, greenDaily, unresolvedGreen } = bundledFees(c)
+  const { remaining, greenDaily, unresolvedGreen } = bundledFees(c, detail.brand)
   const fees = feeTerms(remaining, detail.brand === 'engie' ? c['incentives'] : undefined)
   if (fees.waiver)
     checks.push(
@@ -83,7 +83,7 @@ function costs(detail: Detail, holds: Set<string>, checks: string[]) {
     holds.add('additional fees unresolved')
     checks.push('Confirm the bundled GreenPower fee and billing period before comparing totals.')
   }
-  if (greenDaily) checks.push('100% GreenPower includes a daily fee')
+  if (greenDaily) checks.push('Includes 14.28¢ a day for 100% GreenPower (including GST).')
   if (fees.hold) holds.add('additional fees unresolved')
   if (fees.annual) checks.push('annual membership includes GST')
   const discount = discounts(c['discounts'], c['benefitPeriod'])
@@ -347,6 +347,8 @@ export function compilePlan(detail: Detail, offer = normalise(detail)) {
     sellGap,
     charges,
     circuits,
+    ...(Array.isArray(c['controlledLoad']) &&
+      c['controlledLoad'].length === 1 && { singleCircuit: true }),
     checks,
     requires,
     enrolment,

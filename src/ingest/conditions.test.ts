@@ -580,3 +580,37 @@ it('holds a promised GreenPower bundle with no tier at all', () => {
   assert.ok(plan.holds.includes('additional fees unresolved'))
   assert.ok(!plan.checks.includes('no optional GreenPower'))
 })
+
+it('charges the listed ENGIE GreenPower daily amount once when the weekly tier agrees', () => {
+  const read = (amount: string, brand = 'engie', fees: unknown[] = []) =>
+    compilePlan({
+      ...detail,
+      brand,
+      electricityContract: {
+        ...detail.electricityContract,
+        fees,
+        greenPowerCharges: [
+          {
+            type: 'FIXED_PER_WEEK',
+            scheme: 'GREENPOWER',
+            tiers: [{ amount, percentGreen: '1.0' }],
+            description:
+              'To participate in the GreenPower accredited program a daily charge of 14.28c (inc GST) will be applied to your�electricity bill.',
+          },
+        ],
+        incentives: [{ description: '100% of your electricity will be matched with GreenPower' }],
+      },
+    })
+  assert.equal(read('1.00').charges.greenDaily, '0.1428')
+  assert.deepEqual(read('1.00').holds, [])
+  for (const plan of [
+    read('1.10'),
+    read('1.00', 'other'),
+    read('1.00', 'engie', [
+      { type: 'OTHER', term: 'FIXED', amount: '0.15', description: 'GreenPower fee' },
+    ]),
+  ]) {
+    assert.ok(plan.holds.includes('additional fees unresolved'))
+    assert.equal(plan.charges.greenDaily, undefined)
+  }
+})

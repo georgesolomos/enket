@@ -299,6 +299,10 @@ check visible for an estimated current bill. Show how 10¢ per day
 affects the year in details and in the shortlist's **Circuit fee**
 row. Leave this row out when neither price uses the assumption.
 
+The [tariff-based estimate](../audit/market/remaining.md) uses the
+same warnings. Mention a fact sheet only for an individually matched
+sheet. Explain the daily GreenPower charge under **What to check**.
+
 ### Browsing plans
 
 **Planned for [P13e.7](../ROADMAP.md#separate-unpriced-plans).**

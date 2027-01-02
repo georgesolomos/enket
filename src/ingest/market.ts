@@ -108,7 +108,7 @@ export function marketRow(
   if (t.flow) flowExports(scoped)
   applyOvoCredit(scoped)
   applyBundledSupply(scoped)
-  estimateCircuitFee(scoped)
+  estimateCircuitFee(scoped, t.singleCircuit)
   applySaBatteryEstimate(scoped)
   approve?.(scoped)
   return revision.parse({ ...scoped, key: hash(keyInput(scoped, postcode)) })

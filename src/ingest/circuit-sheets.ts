@@ -1,4 +1,4 @@
-import { circuitEstimate, type Recurring } from '../national/terms.ts'
+import { circuitEstimate, listedCircuitEstimate, type Recurring } from '../national/terms.ts'
 import { canonical, hash } from './store.ts'
 import { reviewedSheets } from './circuit-revisions.ts'
 
@@ -7,8 +7,11 @@ import { reviewedSheets } from './circuit-revisions.ts'
  * controlled usage in c/kWh. Zero here is the estimated increment,
  * not a contractual waiver. Keep all installation and access checks.
  * Reviewed 2 January 2027. Recheck at the July tariff reset or on
- * any change of scope or source bytes. See audit/market/sheets.md. */
-export function estimateCircuitFee(row: Recurring) {
+ * any change of scope or source bytes. See audit/market/sheets.md.
+ * The owner also accepts a single listed fee for one priced circuit
+ * without a verified sheet. Require one original block, since a timed
+ * reader can collapse several bands with conflicting daily fees. */
+export function estimateCircuitFee(row: Recurring, singleCircuit = false) {
   const terms = row.automatic
   const circuit = terms?.circuits[0]
   if (
@@ -23,7 +26,7 @@ export function estimateCircuitFee(row: Recurring) {
   )
     return
   const at = Date.parse(row.reviewedAt)
-  if (!(at >= Date.parse('2027-01-02T00:00:00Z') && at < Date.parse('2027-06-30T14:00:00Z'))) return
+  if (!(at >= Date.parse('2027-01-02T00:00:00Z'))) return
   const scope = [
     row.endpoint,
     row.planId,
@@ -36,7 +39,16 @@ export function estimateCircuitFee(row: Recurring) {
     row.supplyAUD,
     circuit,
   ]
-  if (!reviewedSheets.has(hash(canonical(scope)))) return
+  const verified =
+    at < Date.parse('2027-06-30T14:00:00Z') && reviewedSheets.has(hash(canonical(scope)))
+  if (
+    !verified &&
+    (!singleCircuit ||
+      circuit.index !== 0 ||
+      terms.holds.includes('circuit structure unresolved') ||
+      terms.holds.includes('check additional demand supply'))
+  )
+    return
   circuit.supplyAUD = '0'
-  row.checks.push(circuitEstimate)
+  row.checks.push(verified ? circuitEstimate : listedCircuitEstimate)
 }
