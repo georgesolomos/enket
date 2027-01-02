@@ -8,11 +8,11 @@ Finding no benefit is a useful answer. Missing evidence is a separate gap.
 
 ## Phases and completion criteria
 
-**Private comparison · P13e.7 is next.**
-A household in 5024 can see two Origin Battery Earner offers with the
-same main rates. Different hot-water charges can change the bill. The
-next comparison must help the household tell those offers apart and
-keep the right one on its shortlist.
+**Private comparison · P13e.8 is next.**
+In 5024 the separate circuit can change which retailer leads. The
+[local comparison](audit/market/experience.md#switching-and-missing-prices)
+keeps exact versions and stars separate. The next check is whether a
+household can trust that shortlist through a price reset.
 
 ### P13. Harden and run a public beta
 
@@ -67,7 +67,7 @@ Match the circuit first. Keep the two 5024 circuit tariffs separate.
 Group equivalent tariffs from one retailer only after checking supply,
 usage, allowances, discounts, restrictions, and export terms.
 Complete the six checks below with exclusions before saving.
-Keep settings in memory until the opt-in exception is recorded.
+Use the [approved opt-in exception](DECISIONS.md#frontend-and-identity) only when requested.
 
 #### Separate unpriced plans
 
@@ -317,8 +317,7 @@ for historical seasonal maintenance. Since the
 [shared terms](audit/market/nation.md#shared-terms),
 [repeatable processing](audit/market/processing.md), and the
 [current timer display](site/LimitedOffer.svelte) have local evidence.
-Recheck scale and recovery on the final candidate. Public wording and
-coverage reporting remain open in P13e.7.
+Recheck scale, recovery, catalogue wording, and coverage on the final candidate.
 
 ## Completed work
 

@@ -66,3 +66,52 @@ The private walkthrough also opens a bookmarked 2311 home with a failed first do
 For the independent check, run `mise exec -- node .enket/p13d/vary.mjs > .enket/p13d/vary.txt` and `python3 .enket/p13d/slider.py` in the same private workspace. The latter uses the [P13c hourly ledger](prices.md#independent-checks), varying only average winter use from 4.70 to 4.75 kW over four hours. All four yearly costs and winter daily estimates at both settings agreed within $0.0000001. The summer advantage stayed $96.38. GloBird’s winter advantage grew to $98.62. Round the exact differences independently.
 
 **Scope of acceptance.** Local Chromium checks can establish which actions and caveats appear. The [owner chose informal beta feedback](../../DECISIONS.md#regional-evidence-and-rollout). The time a person needs to choose and their understanding of the examples remain unknown. No household sessions, screen-reader listening, or physical device measurements. Keep the [hosted and device checks](../../review/release-readiness.md#hosted-verification) for the release candidate. The wording test supplies no clearance or public files.
+
+## Switching and missing prices
+
+Replayed the 1 January capture on 2 January 2027 with the network files
+from `8dc38cc5` and the [website defaults](../../site/comparison.ts).
+For 10 kW solar and 32 kWh storage, the circuit changes which plans
+can supply the house. Counts are exact versions before display grouping.
+
+| Supply | Separate circuit | Matches | Restricted | Unpriced | Annual lead |
+| --- | --- | ---: | ---: | ---: | --- |
+| 5024 SA Power Networks | No | 163 | 148 | 29 | FP11215332MRE1@EME |
+| 5024 SA Power Networks | Yes | 110 | 125 | 51 | ORI1206310MRE1@EME |
+| 2113 Ausgrid | No | 192 | 267 | 70 | ORI1206296MRE1@EME |
+| 2113 Ausgrid | Yes | 295 | 530 | 196 | ORI1206295MRE1@EME |
+
+Across all four homes on both circuits and supplies, the Matches keys
+agreed with the annual ranking. Hiding the first brand kept the exact
+bill reference. Restoring it returned the same price, star, and order.
+A price alone never clears a joining condition. See the [dated ledger
+limits](counts.md#review-missing-prices-by-supply) and [GreenPower charge](remaining.md#what-does-greenpower-add).
+
+Chromium 161.0.8219.4 on local loopback, fresh contexts, 844 px high,
+from submitting the network to visible picks on Ausgrid, took 2,528
+and 2,451 ms at 1,434 px wide, and 2,470 and 2,453 ms at 390 px.
+After moving the opt-in controls, the repeat took 2,474 and 2,435 ms
+on desktop, and 2,431 and 2,454 ms on the phone viewport. These local
+measurements cannot predict performance on a physical phone.
+The largest decoded object was 2,814,517 bytes. The scratch walkthrough
+used the original network bytes with a test index and no published pointer.
+Browser checks opened the exact three ENGIE versions offline, checked
+their Energy Made Easy destinations without following them, and starred
+all three. The counter fee depends on how the bill is paid.
+
+The historical 3105 example above changes midday demand alone. The
+current control scales the full day. On the P13c files, raising total
+winter consumption from 30.8 to 30.9 kWh/day kept Nectr ahead of
+GloBird by $5.41. The extra evening and overnight purchases matter.
+
+For a current replay of the historical selection, use a scratch copy of
+the driver. Keep the original price and ID checks. Match the displayed
+retailer names, select each star by exact ID, and toggle Free window
+again to clear that filter. Check 30.8 to 30.9 kWh on Winter consumption
+separately from the historical midday change. Expect the 5.415 kWh
+refill to display as 5.42 kWh. At 2321, homes without solar see three
+Matches and one Restricted offer requiring solar. The 1,576 other
+listings remain searchable. At 4810 retain the dated hold above and
+check the separate website projection at listed prices. Tariff 12E
+shows $2,616.09 for a year and $7.68 for a winter day. Its end date
+still matters.

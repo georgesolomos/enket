@@ -112,6 +112,14 @@
         how quickly energy can move.
       </p>
 
+      <h2>Read the comparison</h2>
+      <p>
+        Check the separate circuit on your bill first. Matches have yearly estimates, subject to
+        eligibility. Restricted explains what prevents switching. Unpriced shows which terms are
+        missing or which charges Enket can’t calculate, including wholesale prices. A partial cost
+        leaves out those charges. Open a plan for its exact version before starring it. Hiding a
+        retailer can change the picks but keeps your current plan as the reference.
+      </p>
       <h2>Before you switch</h2>
       <ul>
         <li>Check the exact offer ID, address, meter, network tariff, and any separate circuit.</li>
@@ -154,7 +162,11 @@
       <p>
         The comparison runs on your device. The server can see the regional file you request. Your
         link includes your postcode and system sizes. Anyone with the link can read them, and your
-        browser may save or sync it. Reloading loses local edits and your shortlist.
+        browser may save or sync it. A bookmark starts fresh. Choose Remember on this device to keep
+        one home, its circuit, limits, custom rates, hidden retailers, and exact stars in this
+        browser. Other users of this browser can see them. Open Enket without a bookmark and choose
+        Resume saved home. Check your supply and eligibility again. Results are recalculated. Forget
+        this home stops saving and erases the record.
       </p>
       <p>
         Opening an Energy Made Easy link sends your postcode and the plan ID to that site. Your
