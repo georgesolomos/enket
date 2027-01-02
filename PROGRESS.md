@@ -17,9 +17,11 @@ edits on desktop and emulated phone. No physical phone or national sweep.
 The separate dependency refresh `8a88610` passed coverage, type-aware lint,
 worker parity, both builds, and browser suites with one wide-screen skip.
 
-Roadmap review from `12d3408` checked the delivery order, links, and
-existing static checks against the proposed scope. Documentation only.
-No new application checks or private replays. No pending implementation.
+The [design review](design/README.md) from `12d3408` updated the screenshots
+with fictional plans. The site build, 39 Node cases, four phone accessibility
+checks, and shortlist checks passed. The desktop run covered the wide
+case skipped on phone. No UI edits, full suites, or private replays.
+The separate roadmap change `0978e8a` puts static checks first.
 
 For the later P13e.7 handover, start with 5024 and 2113 at 10 kW solar
 and 32 kWh usable. Retain .enket/remaining/baseline.json, the store and
