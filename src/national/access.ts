@@ -1,6 +1,6 @@
 import { rate } from './day.ts'
 import type { Query, Settings } from './request.ts'
-import type { Revision } from './terms.ts'
+import type { Revision, SignUp } from './terms.ts'
 
 /** A required action remains compulsory even if the filter isn't displayed. */
 export function compulsory(term: Revision['vpp']) {
@@ -23,9 +23,16 @@ export function equipmentExclusions(r: Pick<Revision, 'requires'>, home: Setting
   return r.requires.filter((item) => impossibleRequirement(item, home))
 }
 
-/** Distinguish a refusal from an unanswered question or a missing permission. */
-export function access(r: Revision, home: Settings, circuit: Query['circuit']) {
-  const checks = [...r.checks]
+function needsConfirmation(term: SignUp, home: Settings) {
+  if (term === 'solar and battery') return !home.solar || !home.battery
+  // Connection is optional. A sign-up checkbox still needs confirmation.
+  if (term === 'VPP consent') return home.vpp === 'decline'
+  if (term === 'Seniors Card') return !home.includeOffers.seniors
+  if (term === 'electric vehicle') return !home.includeOffers.ev
+  return true
+}
+
+function ownerAnswers(r: Revision, home: Settings) {
   const ownerQuestions: string[] = []
   const ownerConflicts: string[] = []
   // Preserve the order of questions and refusals across both sources.
@@ -39,21 +46,20 @@ export function access(r: Revision, home: Settings, circuit: Query['circuit']) {
   if (r.requires.includes('grid-charging')) askOwner('gridCharging')
   if (r.requires.includes('stored-sales')) askOwner('storedSales')
 
+  return { ownerQuestions, ownerConflicts }
+}
+
+/** Distinguish a refusal from an unanswered question or a missing permission. */
+export function access(r: Revision, home: Settings, circuit: Query['circuit']) {
+  const checks = [...r.checks]
+  const { ownerQuestions, ownerConflicts } = ownerAnswers(r, home)
   const exclusions = equipmentExclusions(r, home)
   if (r.enrolment === 'closed') checks.push('closed-to-new-customers')
   if (r.enrolment === 'disputed') checks.push('enrolment-disputed')
   if (r.controlledLoad) checks.push('controlled-load')
 
   const blocks = [...ownerConflicts, ...exclusions]
-  for (const term of r.signUp ?? []) {
-    if (term === 'solar and battery' && home.solar && home.battery) continue
-    // Connection is optional. A sign-up checkbox still needs confirmation.
-    if (term === 'VPP consent' && home.vpp !== 'decline') continue
-    if (term === 'Seniors Card' && home.includeOffers.seniors) continue
-    if (term === 'electric vehicle' && home.includeOffers.ev) continue
-    blocks.push('restricted sign-up')
-    break
-  }
+  if (r.signUp?.some((term) => needsConfirmation(term, home))) blocks.push('restricted sign-up')
   if (r.enrolment !== 'conditional') blocks.push(r.enrolment)
   if (circuit !== 'unsure' && (circuit === 'yes') !== r.controlledLoad)
     blocks.push('circuit-mismatch')
