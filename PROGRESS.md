@@ -27,11 +27,20 @@ rows across 18 networks. Regenerated the processing report. Verified
 the running pointer and compared every served object with local bytes.
 No fresh collection, application suites, public activation, or push.
 
-**Housekeeping.** Archived both previous selectors, including the
-incompatible 1e8dc5ca baseline, and 157 loose outputs under .enket/archive.
-Removed four old dependency installs after comparison with the same-disk
-copy in .enket-backups/20270102T003957Z/. Preserved all study inputs,
-including the original P13e.3 paths. Private changes remain ignored.
+**2 January 2027 UTC · cleanup from 542759a.** Kept both previous
+selectors in .enket/archive. After the earlier dependency cleanup,
+removed 19,537 files from old experiments, caches, and intermediate
+assessments. Verified each against .enket-backups/20270102T003957Z/.
+Use .enket/archive/cleanup-20270102.json for individual restores.
+Some historical scripts need those files. The same-disk backup
+predates the current selectors and catalogue directory.
+
+**After cleanup.** Node 26 via mise reopened all 20 files for f88605ec
+and reprocessed 10,838 January revisions without missing details,
+failed endpoints, or processing alerts. Checked paths and ledger
+counts for six baselines, including P13e.3. No broken symlinks.
+No new household comparisons, application suites, or fresh collection.
+Private changes remain ignored.
 
 ## Do busy evenings change the plan?
 
