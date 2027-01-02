@@ -1,31 +1,28 @@
 # Enket · current work
 
-**2 January 2027 UTC · P13e.7 unpriced rows · Private comparison only**
+**2 January 2027 UTC · P13e.7 favicon · Private comparison only**
 
 ## Checkpoint
 
-From `d8a943f`. A household can see why a plan has no yearly estimate
-once below the timeline. For example, check both the daily supply charge
-and the shared allowance before comparing a free period. Each missing
-term has its own sentence. The cost cells keep **Unavailable**. A known
-seasonal price stays visible. Details, restricted prices, standalone
-costs, the shortlist, and all calculations retain their existing behaviour.
+From `ae9f53c`. A household can recognise Enket in a tab when moving
+between its shortlist and the guide. Both pages embed the same gold
+[Day shift sun](design/eucalyptus.md#day-shift) on ink. No extra request,
+household data, or change to plan choices. Missing offer terms can still
+prevent a yearly estimate.
 
-Verified separately from concurrent guide and favicon edits. On
-`0f9058e` plus the row changes, focused Node and phone cases, check:coverage,
-four probes, both Svelte checks and builds, release checks, 298 site
-tests, and 488 showcase tests passed. One desktop-only case skipped on
-phone. After refining circuit and VPP wording, repeated the focused
-Node cases, check:static, and test:coverage (2,313 passed, 99.42% lines,
-95.32% branches). No shared engine change, so skipped worker parity.
+Isolated from concurrent guide and offer work on `7ce5ff6`. Passed
+check:coverage (2,313 tests and four probes), both Svelte checks and
+builds, three focused guide cases, release checks, and 302 site cases.
+Checked final inline formatting and compared Chromium renders at 16 and
+32 px on light and dark backgrounds. Both pages matched. No shared
+component or engine changes, so skipped showcase tests and worker parity.
 
-With [automatic local resume](DECISIONS.md#frontend-and-identity) from
-`7ce5ff6`, repeated both Svelte checks, the site build, release checks,
-and 38 conditions and schedule cases across desktop and phone. Inspected
-a two-reason row at both widths. The [private walkthrough](audit/market/experience.md#local-review)
-passed 22 cases per width, unsupported 0872, and retry. These checks
-preceded the concurrent guide commit. No changes to the private store,
-baseline, selector, or preview. Preserve the separate favicon edits.
+On `ae9f53c` with the favicon, repeated build and release checks.
+Both embedded icons matched the inspected versions and the sun paths
+matched the header logo.
+The [private walkthrough](audit/market/experience.md#local-review)
+passed 22 cases per width, unsupported 0872, and retry. No changes to
+private inputs or preview. Preserve concurrent guide and settings edits.
 
 ## Next steps
 

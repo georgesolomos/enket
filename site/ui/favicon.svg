@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 112 112">
+  <title>Enket</title>
+  <rect x="-6" y="-6" width="112" height="112" rx="24" fill="#123d38"/>
+  <defs>
+    <clipPath id="disc"><circle cx="50" cy="50" r="49"/></clipPath>
+  </defs>
+  <g id="sun" clip-path="url(#disc)" fill="#ffcc62">
+    <path d="M0 0H100V26H50L34 44H0Z"/>
+    <path d="M0 55H39L55 37H100V55H61L45 73H0Z"/>
+    <path d="M0 84H50L66 66H100V100H0Z"/>
+  </g>
+</svg>
