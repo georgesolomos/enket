@@ -4,3 +4,4 @@ node_modules/
 /dist/
 /showcase/generated/
 /debug-storybook.log
+/.enket-backups/

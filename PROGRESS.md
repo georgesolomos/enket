@@ -4,6 +4,20 @@
 passed locally. [P13e.3 · Controlled loads and supply](#next-steps)
 is next. The comparison remains private.**
 
+## Local catalogue recovery
+
+**2 January 2027 UTC · checked at 8b99000.** The running preview
+served 27163223 from the January capture. All 20 files opened under
+Node 26. Keep the later battery study f88605ec separate for P13e.3.
+The default collection baseline 1e8dc5ca failed validation under
+household-3. Reconcile it before relying on automatic refresh to
+check whether a household lost a choice.
+
+Copied .enket into .enket-backups/20270102T003957Z/ on the same
+disk. Recursive comparison passed with links preserved. Verified
+the Git exclusion. No off-device recovery test, catalogue changes,
+cleanup, or application suites for this ignore rule. No other edits.
+
 ## Do busy evenings change the plan?
 
 **2 January 2027 UTC · sensitivity review from 4331c95.** With 10 kW
