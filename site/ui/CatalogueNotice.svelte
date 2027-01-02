@@ -1,6 +1,6 @@
 <script lang="ts">
   import { planIdLabel } from './plan-link.ts'
-  import { availability, catalogueLabel } from '../catalogue.js'
+  import { availability, catalogueLabel, scope } from '../catalogue.ts'
   import type { Response } from '../../src/national/worker.ts'
   import { nameIndex } from './savings.ts'
   import { versionDates } from './lookup.ts'
@@ -64,7 +64,18 @@
       <summary>Catalogue details</summary>
       <p>Edition {response.sequence} · Generated {catalogueTime(freshness.generatedAt)}</p>
       <p>Rates and availability can change. Confirm them with the retailer before switching.</p>
-      <p>Partial coverage · {response.attribution.join(' · ')}</p>
+      {#if response.result && typeof response.result.comparison.coverage === 'object'}
+        {let local = $derived(response.result.comparison.coverage)}
+        <p>
+          Before filters and across circuits, {local.listed} offers listed here, {local.reviewed} reviewed,
+          and {local.priced} with annual estimates. Priced offers can still be restricted.
+        </p>
+      {/if}
+      <p>{scope}</p>
+      <p>
+        {response.coverage.networks} network files · {response.coverage.postcodes} postcodes in the index
+      </p>
+      <p>{response.attribution.join(' · ')}</p>
       <h2>Plan sources</h2>
       <dl>
         {#each rows as row (row.facts.key)}

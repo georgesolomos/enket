@@ -1,7 +1,7 @@
 <script lang="ts">
   import { planIdLabel } from './plan-link.ts'
   import PlanLink from './PlanLink.svelte'
-  import { catalogueLabel, realPlans } from '../catalogue.js'
+  import { catalogueLabel, realPlans } from '../catalogue.ts'
   import type { Snippet } from 'svelte'
   import type { Model, Row, Season } from '../model.ts'
   import {

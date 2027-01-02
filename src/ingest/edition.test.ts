@@ -299,7 +299,6 @@ for (const kind of ['row', 'notice'] as const) {
       for (const raw of Object.values(files)) put(root, Buffer.from(raw))
       const content = {
         schema: 'static-1',
-        coverage: 'partial',
         attribution: input.attribution,
         manifest,
       }

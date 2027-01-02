@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { catalogueLabel, entryNotice } from './catalogue.js'
+  import { catalogueLabel, entryNotice } from './catalogue.ts'
   import { onDestroy, tick, untrack } from 'svelte'
   import ProgressSpinner from './ui/ProgressSpinner.svelte'
   import HowItWorks from './ui/HowItWorks.svelte'

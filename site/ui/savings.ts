@@ -1,4 +1,4 @@
-import { realPlans } from '../catalogue.js'
+import { realPlans } from '../catalogue.ts'
 import { versionDates } from './lookup.ts'
 import { publicPlanId } from './plan-link.ts'
 import { friendlyName, tariffLabel, withRetailer } from './names.ts'

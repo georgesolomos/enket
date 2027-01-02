@@ -1,7 +1,7 @@
 <script lang="ts">
   import ActionButton from './ActionButton.svelte'
   import { catalogueTime } from './catalogue.ts'
-  import { catalogueLabel } from '../catalogue.js'
+  import { catalogueLabel } from '../catalogue.ts'
 
   let { generatedAt }: { generatedAt?: string } = $props()
   const title = $props.id()

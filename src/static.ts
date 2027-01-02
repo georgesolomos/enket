@@ -102,7 +102,7 @@ function checkOrder(previous: Edition | undefined, next: Edition) {
     throw Error('Broken publication link')
 }
 
-type Snapshot = { manifest: Routes; coverage: 'partial'; attribution: string[] }
+type Snapshot = { manifest: Routes; attribution: string[] }
 type Input = { home: { postcode: string }; at: string }
 
 /** Bind a compatible schema and local evaluator to a single static session.
@@ -257,7 +257,10 @@ export function staticSession<HomeRequest extends Input, Result>(
       ...edition,
       attribution: [...content.attribution],
       route,
-      coverage: content.coverage,
+      coverage: {
+        networks: content.manifest.files.length,
+        postcodes: content.manifest.locations.length,
+      },
       freshness: {
         generatedAt,
         reviewAfter,

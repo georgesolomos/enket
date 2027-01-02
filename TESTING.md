@@ -237,10 +237,8 @@ line. TypeScript reports an unused `@ts-expect-error` in checked files.
 Local checks and CI run `check:static` with the same
 [TypeScript and Svelte projects](test/browser.md#typescript-and-svelte).
 The showcase includes [Vite configuration](vite.config.ts). The site
-checks [main.js](site/main.js), but imports of [catalogue.js](site/catalogue.js)
-resolve to its [declaration](site/catalogue.d.ts). A broken implementation
-can pass until [P13e.7](ROADMAP.md#catalogue-wording-and-access) closes
-that gap. Keep the [built label checks](test/site/catalogue-copy.spec.ts).
+checks [main.js](site/main.js) and [catalogue.ts](site/catalogue.ts)
+directly. The site and Node import the same implementation. Keep the [built label checks](test/site/catalogue-copy.spec.ts).
 
 The [root project](tsconfig.json) explicitly checks the
 [Vite release script](test/site/release.mjs). Other standalone audit,

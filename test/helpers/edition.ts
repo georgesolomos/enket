@@ -10,7 +10,6 @@ export function edition(
   const raw = canonical({
     manifest,
     schema: 'static-1',
-    coverage: 'partial',
     attribution: ['Private exercise only'],
   })
   const responses = new Map([

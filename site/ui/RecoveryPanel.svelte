@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { catalogueLabel } from '../catalogue.js'
+  import { catalogueLabel } from '../catalogue.ts'
   import ActionButton from './ActionButton.svelte'
   import type { SupplyAnswer } from './supply.ts'
 

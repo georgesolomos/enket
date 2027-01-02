@@ -6,7 +6,6 @@ import { request } from './request.ts'
 import { openRegion } from './compare.ts'
 export const snapshot = z.strictObject({
   schema: z.literal('static-1'),
-  coverage: z.literal('partial'),
   attribution: z.array(z.string().min(1).max(300)).min(1),
   manifest,
 })

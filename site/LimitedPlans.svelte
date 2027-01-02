@@ -1,6 +1,6 @@
 <script lang="ts">
   import { planName } from './ui/savings.ts'
-  import { availability, catalogueLabel } from './catalogue.js'
+  import { availability, catalogueLabel } from './catalogue.ts'
   import type { Snippet } from 'svelte'
   import OtherTariffs from './ui/OtherTariffs.svelte'
   import EnketHeader from './ui/EnketHeader.svelte'

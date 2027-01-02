@@ -208,7 +208,8 @@ export async function checkNational(
       const load = async (code, choice, network) => {
         const response = await visit(request(code), true, choice)
         assert.equal(response.snapshot, snapshot)
-        assert.equal(response.coverage, 'partial')
+        assert.equal(response.coverage.networks, files.length)
+        assert.ok(response.coverage.postcodes > 0)
         const expected = [latest, object(snapshot)]
         if (network) {
           const file = files.find((f) => f.distributor === network)

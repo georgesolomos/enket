@@ -27,7 +27,9 @@ export async function loaded(visit: Visit, q: HomeRequest, choice?: Choice) {
   return reply.result.comparison
 }
 export function offer(c: Comparison, id: string) {
-  assert.equal(c.coverage, 'partial')
+  assert.ok(
+    typeof c.coverage === 'object' && c.coverage.reviewed === Object.keys(c.versions).length,
+  )
   const rows = Object.values(c.versions).filter((v) => v.facts.planId === id + '1@EME')
   assert.equal(rows.length, 1)
   return rows[0]!
@@ -38,7 +40,9 @@ export function season(c: Comparison, id: string) {
   return row.summer
 }
 export function timed(c: Comparison) {
-  assert.equal(c.coverage, 'partial')
+  assert.ok(
+    typeof c.coverage === 'object' && c.coverage.reviewed === Object.keys(c.versions).length,
+  )
   const rows = Object.values(c.versions).filter((v) => v.timing === 'time-of-use')
   assert.equal(rows.length, 1)
   return rows[0]!
@@ -112,7 +116,9 @@ function checkLocation(
 }
 
 function checkDay(c: Comparison, postcode: string, home: HomeRequest['home']) {
-  assert.equal(c.coverage, 'partial')
+  assert.ok(
+    typeof c.coverage === 'object' && c.coverage.reviewed === Object.keys(c.versions).length,
+  )
   const pair = postcode === '6000' || postcode === '0800'
   const rows = Object.values(c.versions)
   assert.equal(rows.length, pair ? 2 : 1)
@@ -145,7 +151,9 @@ function checkDay(c: Comparison, postcode: string, home: HomeRequest['home']) {
 }
 
 function checkTimer(c: Comparison, postcode: string, home: HomeRequest['home']) {
-  assert.equal(c.coverage, 'partial')
+  assert.ok(
+    typeof c.coverage === 'object' && c.coverage.reviewed === Object.keys(c.versions).length,
+  )
   const rows = Object.values(c.versions)
   assert.equal(rows.length, 1)
   const examples = rows[0]!.datedExamples
@@ -179,7 +187,9 @@ function checkTimer(c: Comparison, postcode: string, home: HomeRequest['home']) 
 }
 
 function checkRecurring(c: Comparison, home: HomeRequest['home']) {
-  assert.equal(c.coverage, 'partial')
+  assert.ok(
+    typeof c.coverage === 'object' && c.coverage.reviewed === Object.keys(c.versions).length,
+  )
   assert.equal(Object.keys(c.versions).length, 9)
   assert.equal(c.explanations.tracks.includes('buy'), true)
   assert.equal(c.explanations.tracks.includes('charge'), home.battery)
@@ -409,7 +419,7 @@ test('Changing network at a shared postcode cannot keep the old timer active', a
   const [key] = Object.keys(first.versions)
   assert.ok(key)
   const moved = await loaded(visit, { ...q, current: key }, 'Endeavour')
-  assert.equal(moved.coverage, 'partial')
+  assert.deepEqual(moved.coverage, { reviewed: 1, listed: 1, priced: 0 })
   assert.equal(moved.versions[key], undefined)
   assert.equal(moved.reference?.status, 'held')
 })

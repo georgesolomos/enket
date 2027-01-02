@@ -5,7 +5,7 @@ import { accessible } from '../showcase/fixture.ts'
 // Render the release wording in an isolated browser with the same fictional files.
 // Neither the built HTML nor the running preview gains a catalogue switch.
 for (const [marker, label] of [
-  ['beta', 'Enket beta · Selected plans only'],
+  ['beta', 'Enket beta · Electricity offers'],
   ['private', 'Real plans for local use'],
   ['unexpected', 'Fictional example'],
   ['', 'Fictional example'],

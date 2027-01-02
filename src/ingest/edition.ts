@@ -89,7 +89,7 @@ type Edition = Awaited<ReturnType<typeof openEdition>>
 export async function stageEdition(root: string, value: unknown) {
   const { attribution, ...data } = inputs.parse(value)
   const { manifest, files } = await buildRegionalRelease(data)
-  const content = snapshot.parse({ schema: 'static-1', coverage: 'partial', attribution, manifest })
+  const content = snapshot.parse({ schema: 'static-1', attribution, manifest })
   // Check the whole edition before writing any part to the shared evidence store.
   checkHistoryKeys(data.networks.map((n) => n.projection))
   const index = canonical(content)

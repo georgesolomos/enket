@@ -50,7 +50,7 @@ The first audit driver read only one of several postcode groups and compared 766
 
 ## Catalogue and recovery checks
 
-On `ce4e34d` the beta wording check still read **Fictional plans only**. The [shared label](../../site/catalogue.js) now identifies the beta as a selection. The [built cases](../../test/site/catalogue-copy.spec.ts) vary only the HTML marker on a loopback test origin. All use fictional files. Check these paths at both widths.
+On `ce4e34d` the beta wording check still read **Fictional plans only**. The [shared label](../../site/catalogue.ts) now identifies the beta as a selection. The [built cases](../../test/site/catalogue-copy.spec.ts) vary only the HTML marker on a loopback test origin. All use fictional files. Check these paths at both widths.
 
 | Screen | Evidence to look for |
 | --- | --- |

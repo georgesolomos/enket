@@ -15,7 +15,7 @@ In the saved [31 December pass](national/private.md#what-was-checked), 1,549 in-
 ### Repeatability and public labelling
 
 - The [private loader](../test/site/private.ts) verifies a local selection and digest. The reusable [purchase mapper](../src/ingest/timed.ts) has a caller in the ignored private builder and tests in Git. The [private replay](national/private.mjs) needs the selection. A new checkout cannot reproduce the selection from listings with tracked code alone. Extract reusable mapping and reconciliation logic with unbranded tests during P13a–b. Keep real selections, raw detail, private reviews, and independent expectations separate. Retain the local evidence scripts until their replacements reproduce the decisions.
-- The [page](../site/catalogue.js) distinguishes a marked local private sample from fictional examples. The [national snapshot](../src/national/snapshot.ts) currently admits only `partial` coverage. Simply copying the static build and adding data would leave fictional labels. Define truthful public descriptions and attribution with the coverage evidence, including held results and recovery. Test all surfaces in P13d and P13f. Keep both existing preview modes.
+- The [page](../site/catalogue.ts) distinguishes a marked local private sample from fictional examples. The [national snapshot](../src/national/snapshot.ts) currently admits only `partial` coverage. Simply copying the static build and adding data would leave fictional labels. Define truthful public descriptions and attribution with the coverage evidence, including held results and recovery. Test all surfaces in P13d and P13f. Keep both existing preview modes.
 
 ### Dated timer examples
 

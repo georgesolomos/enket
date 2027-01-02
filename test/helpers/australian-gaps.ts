@@ -84,7 +84,9 @@ for (const [field, value, expected] of [
       assert.equal(day.generalUseKWh.evening, 2)
       if (day.gridRefill) assert.ok(decimalNumber(day.gridRefill.deliveredKWh) <= 2)
     } else {
-      assert.equal(c.coverage, 'partial')
+      assert.ok(
+        typeof c.coverage === 'object' && c.coverage.reviewed === Object.keys(c.versions).length,
+      )
       const june = Object.values(c.versions)[0]!.datedExamples?.june
       assert.ok(june)
       assert.equal(june.status, 'indicative')
@@ -164,7 +166,9 @@ test('A second SA postcode needs its own coverage status', 'no-reviewed-plans', 
   const reply = await visit(ask('5006'))
   assert.ok('route' in reply && reply.result)
   assert.equal(Object.keys(reply.result.comparison.versions).length, 0)
-  return reply.result.comparison.coverage
+  const coverage = reply.result.comparison.coverage
+  assert.equal(typeof coverage, 'string')
+  return String(coverage)
 })
 
 test(

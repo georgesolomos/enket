@@ -505,7 +505,13 @@ function local(p: Projection, q: Query, localRows: Revision[], caches: Map<strin
   return {
     ...(listings && { listings }),
     ...(site?.gaps && { gaps: [...site.gaps] }),
-    coverage: revisions.length ? 'partial' : 'no-reviewed-plans',
+    coverage: active.length
+      ? {
+          reviewed: active.length,
+          listed: active.length + (listings?.length ?? 0),
+          priced: rows.filter((row) => row.annual !== null).length,
+        }
+      : ('no-reviewed-plans' as const),
     assumptions: settings,
     versions,
     lookup: lookup

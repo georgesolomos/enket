@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { availability, catalogueLabel } from './catalogue.js'
+  import { availability, catalogueLabel } from './catalogue.ts'
   import { tick, type Snippet } from 'svelte'
   import ShortlistChoice from './ui/ShortlistChoice.svelte'
   import ShortlistComparison from './ui/ShortlistComparison.svelte'

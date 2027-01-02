@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { realPlans } from '../catalogue.js'
+  import { realPlans } from '../catalogue.ts'
   import { energyMadeEasy, retailerPage } from './plan-link.ts'
 
   let {

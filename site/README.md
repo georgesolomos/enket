@@ -82,17 +82,18 @@ latter exercises the production worker through App.
 
 ## Catalogue wording
 
-[Static HTML](catalogue.js) sets the label. The normal build, Storybook,
+[Static HTML](catalogue.ts) sets the label. The normal build, Storybook,
 and unknown markers use fictional wording. The loopback server sets
 `data-catalogue="private"` for **Real plans for local use**. Only
-`data-catalogue="beta"` selects **Enket beta · Selected plans only**.
-[Details](ui/CatalogueNotice.svelte) say **Partial coverage**.
+`data-catalogue="beta"` selects **Enket beta · Electricity offers**.
+[Details](ui/CatalogueNotice.svelte) show the index size and limits on pricing and switching.
 The [built test](../test/site/catalogue-copy.spec.ts) uses fictional files.
 A label cannot select files or authorise publication.
 
 Keep catalogue identity, inventory coverage, price support, and access
 separate. [P13e.7](../ROADMAP.md#p13e7-comparison-clarity-and-usability)
-covers the fixed `partial` value. Trace it from the [candidate](../src/ingest/candidate.ts)
-through the edition, snapshot, [loader](../src/static.ts), and comparison.
+uses [index](../src/static.ts) network and postcode counts. Local
+[coverage](../src/national/compare.ts) counts active listings, reviewed
+versions, and annual estimates before filters. A priced plan can be closed.
 Distinguish unsupported areas from failed downloads. Check the exact
 [release wording](../review/release-readiness.md#household-acceptance).

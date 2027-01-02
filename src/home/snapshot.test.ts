@@ -184,7 +184,7 @@ it('reports the age even for a postcode without a comparison', async () => {
   })
   assert.equal(gap.route.status, 'unsupported')
   assert.equal(gap.result, null)
-  assert.equal(gap.coverage, 'partial')
+  assert.ok(gap.coverage.postcodes > 0)
   assert.deepEqual(gap.freshness, {
     generatedAt: manifest.generatedAt,
     reviewAfter: manifest.reviewAfter,

@@ -5,13 +5,15 @@ const marker =
 
 function label() {
   if (marker === 'private') return 'Real plans for local use'
-  if (marker === 'beta') return 'Enket beta · Selected plans only'
+  if (marker === 'beta') return 'Enket beta · Electricity offers'
   return 'Fictional example'
 }
 
 export const realPlans = marker === 'private' || marker === 'beta'
 export const catalogueLabel = label()
+export const scope =
+  'Listed offers can have missing prices or joining conditions. Wholesale prices are excluded from annual comparisons. In WA and the NT, local suppliers and switching options may be limited.'
 export const availability = 'Plan availability depends on your address, meter, and network tariff.'
 export const entryNotice = realPlans
-  ? catalogueLabel + '. Estimates can change.'
+  ? catalogueLabel + '. Estimates can change. ' + scope
   : 'Fictional plans only.'

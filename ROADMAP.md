@@ -130,8 +130,8 @@ fictional and private labels. Show wholesale exclusions, WA and NT limits,
 and missing terms where they affect a choice.
 
 While changing the labels, have the site type-check the
-[implementation](site/catalogue.js) directly. Verify that a broken export
-fails the check even if the [declaration](site/catalogue.d.ts) still agrees
+[implementation](site/catalogue.ts) directly. Verify that a broken export
+fails the check even if a declaration still agrees
 with its callers.
 
 **Pass when** every exact version, restriction, star, offer link, and
