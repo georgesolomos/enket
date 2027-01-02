@@ -88,6 +88,15 @@ Avoid universal winners, scores, and predictions of actual bills.
 
 ## Approximate yearly costs
 
+**2 January 2027 UTC · Two scoped assumptions.** The owner chose
+to compare [Tango and Sumo](audit/market/remaining.md) despite
+installation or expiry uncertainty. Previously both blocked the
+annual price. Exclude Tango’s conditional Type 3–4 communications
+fee and show its potential annual cost. On the reviewed January
+Sumo flat zero offers only, model no export income on the website.
+Keep the expired dates, current rate unknown, and strict study hold.
+No permission to roll over a positive export credit.
+
 **2 January 2027 UTC · Only include explicit metering charges.**
 An unspecified installation fee used to prevent an annual comparison
 except on selected Flow offers. This protected against an understated

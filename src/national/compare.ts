@@ -28,7 +28,7 @@ import {
 } from './request.ts'
 import { evaluateStrategy, dailyOrder } from './strategy.ts'
 import { timerDay } from './timer.ts'
-import type { Revision, Recurring } from './terms.ts'
+import { sumoIncome, type Revision, type Recurring } from './terms.ts'
 
 // Fixed local dates for the summer and winter timer examples. The
 // current timer is separately checked against the actual decision date.
@@ -42,12 +42,41 @@ type Prices = {
 }
 type Cache = Map<string, Prices>
 
+// Owner-approved zero-income scenario on the January Sumo capture.
+// Only the historical flat zero qualifies. Never extend a positive
+// credit, a stepped rate, or an assumed right to sell stored energy.
+function withoutIncome(r: Recurring, home: Settings, date: string) {
+  const d = r.creditDates
+  const schedule = r.schedule
+  return (
+    home.solar &&
+    home.estimateAtListedRates &&
+    date > '2026-12-31' &&
+    r.endpoint === 'sumo-power' &&
+    r.observedAt.startsWith('2027-01-01T') &&
+    (r.offerType === 'MARKET' || r.offerType === 'STANDING') &&
+    Date.parse(r.reviewedAt) >= Date.parse('2027-01-02T04:08:00Z') &&
+    r.automatic &&
+    d &&
+    d !== 'revision' &&
+    d.from === '2026-04-01' &&
+    d.through === '2026-12-31' &&
+    schedule?.sell.default === '0.00' &&
+    !schedule.sell.periods.length &&
+    !schedule.stored &&
+    !r.sale &&
+    !r.reward
+  )
+}
+
 // Within a single household visit, identical schedules and cost conditions
 // need one ledger. Keep enrolment, refusals, and revision identity separate.
 function ledger(r: Recurring, s: Settings, date: string, at: number, cache: Cache) {
+  const omitIncome = !!withoutIncome(r, s, date)
   const signature =
     r.automatic && !r.reward
       ? JSON.stringify([
+          omitIncome,
           r.automatic,
           r.requires,
           r.effectiveTo,
@@ -62,7 +91,9 @@ function ledger(r: Recurring, s: Settings, date: string, at: number, cache: Cach
     const found = cache.get(signature)
     if (found) return found
   }
-  const costs = recurringCosts(r, s, date, at)
+  // Only the cash calculation uses zero. Preserve the expired dates
+  // in the timeline, and withhold the current rate in displayed facts.
+  const costs = recurringCosts(omitIncome ? { ...r, creditDates: 'revision' } : r, s, date, at)
   const timeline = recurringTimeline(r, costs, s, date)
   // Scheduled offers cannot use the sampled export curve. Drop thousands
   // of interval objects once their timeline and exact totals are known.
@@ -200,6 +231,8 @@ function recurringAction(plan: Recurring) {
 
 function evaluate(r: Revision, q: Query, s: Settings, date: string, at: number, cache: Cache) {
   const permissions = access(r, s, q.circuit)
+  const omitIncome = r.kind === 'recurring' && r.schedule && withoutIncome(r, s, date)
+  if (omitIncome) permissions.checks.push(sumoIncome)
   const { plan, exact, ...data } = evaluation(r, s, date, at, cache)
   const result = r.kind === 'recurring' && r.automatic ? structuredClone(data) : data
   if (result.status === 'review-inactive') permissions.blocks.push('review-inactive')
@@ -229,7 +262,10 @@ function evaluate(r: Revision, q: Query, s: Settings, date: string, at: number, 
             credit: plan.facts.creditDates !== r.creditDates,
           },
         }),
-      facts: r,
+      facts:
+        omitIncome && r.kind === 'recurring' && r.schedule
+          ? { ...r, schedule: { ...r.schedule, sell: { default: null, periods: [] } } }
+          : r,
       label: r.name,
       kind: r.kind,
       timing,

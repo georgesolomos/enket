@@ -1,3 +1,4 @@
+import { controlledRates } from './controlled.ts'
 import { z } from 'zod'
 import type { Recurring } from '../national/terms.ts'
 import type { Detail } from './source.ts'
@@ -59,6 +60,20 @@ function splitHours({ buy }: Purchase, variation: string) {
   return true
 }
 
+// The Victorian single controlled rate remains payable throughout
+// the day. Only the general circuit can use the hourly allowance.
+function separate4Free(d: Detail) {
+  const c = d.electricityContract
+  const rates = controlledRates(c['controlledLoad'])
+  return (
+    d.planId.endsWith('MR@VEC') &&
+    d.displayName.startsWith('4Free') &&
+    c['pricingModel'] === 'TIME_OF_USE_CONT_LOAD' &&
+    rates?.length === 1 &&
+    !!rates[0]?.rate
+  )
+}
+
 /** Estimate Flow market imports from the profile's AUD/kWh schedule before
  * GST. Never stack a second monthly adjustment. Metering follows
  * the shared fee rule. See audit/market/estimates.md. */
@@ -75,7 +90,7 @@ export function flowEstimate(
     !/^FP1[0-9]+MRE[0-9]+@EME$|^FLO[0-9]+MR@VEC$/.test(d.planId) ||
     !purchase ||
     purchase.clock !== 'LOCAL' ||
-    c['controlledLoad'] !== undefined ||
+    (c['controlledLoad'] !== undefined && !separate4Free(d)) ||
     !/^(Flow Home|Happy Hour(?: Plus)?|4Free)( Battery.*Variable Prices \(estimate\))?$/.test(
       d.displayName,
     ) ||
@@ -86,6 +101,8 @@ export function flowEstimate(
   if (d.displayName.startsWith('4Free')) {
     if (!splitHours(purchase, variation)) return false
     holds.delete('conflicting free period or hourly cap')
+    if (c['controlledLoad'] !== undefined)
+      checks.push('4Free applies to general usage only. Check the separate circuit rate.')
     checks.push('4Free includes up to 8 kWh each hour from 11 am to 3 pm, at most 32 kWh daily')
   } else if (purchase.buy.periods.length || holds.has('conflicting free period or hourly cap'))
     return false

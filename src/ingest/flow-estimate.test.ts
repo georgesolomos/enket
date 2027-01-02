@@ -173,3 +173,27 @@ it('reads the omitted Victorian reset only with both limits and leaves the sourc
   assert.equal(p.value.buy.periods.length, 4)
   assert.deepEqual(input, before)
 })
+
+it('keeps one separate controlled rate outside the Victorian 4Free allowance', () => {
+  const circuit = { rateBlockUType: 'singleRate', singleRate: { rates: [{ unitPrice: '0.20' }] } }
+  const checks: string[] = []
+  const read = (controlledLoad: unknown[]) =>
+    flowEstimate(
+      {
+        ...detail,
+        planId: 'FLO803658MR@VEC',
+        electricityContract: {
+          ...detail.electricityContract,
+          pricingModel: 'TIME_OF_USE_CONT_LOAD',
+          controlledLoad,
+        },
+      },
+      purchase(),
+      checks,
+      new Set([limit]),
+    )
+  assert.ok(read([circuit]))
+  assert.match(checks.join(' '), /general usage only/)
+  assert.ok(!read([circuit, circuit]))
+  assert.ok(!read([{}]))
+})

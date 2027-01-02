@@ -207,3 +207,58 @@ it('requires the stated local daily free limit before correcting an annual card 
   assert.equal(read(24, limit, 'AEST').gap, 'tier reset')
   assert.equal(read(24, 'free every day').gap, 'tier reset')
 })
+
+it('uses the explicit all-other-hours zero around a GloBird evening credit', () => {
+  const band = (description: string, startTime: string, endTime: string, unitPrice: string) => ({
+    payerType: 'RETAILER',
+    scheme: 'OTHER',
+    description,
+    tariffUType: 'timeVaryingTariffs',
+    timeVaryingTariffs: [
+      { rates: [{ unitPrice }], timeVariations: [{ days, startTime, endTime }] },
+    ],
+  })
+  const peak = band(
+    'GloBird feed-in between 4pm and 11pm (incl. GST if any).',
+    '16:00',
+    '22:59',
+    '0.05',
+  )
+  const tail = band(
+    'GloBird feed-in for all other time (incl. GST if any).',
+    '23:00',
+    '23:59',
+    '0.00',
+  )
+  assert.deepEqual(exportTrack([peak, tail]).value?.sell, {
+    default: '0.00',
+    periods: [{ from: '16:00', until: '23:00', days: 'daily', price: '0.05' }],
+  })
+  assert.equal(exportTrack([peak, { ...tail, description: 'Late night' }]).value, null)
+  assert.equal(tail.timeVaryingTariffs[0]!.timeVariations.length, 1)
+})
+it('matches the additional Flow rate only within the same daily 15 kWh window', () => {
+  const description =
+    'Flow Power offers 35 cents per kWh for the first 15kWh exported each day between 5:30PM and 9:30PM and 10 cents per kWh for additional exports during the same time window. Flow Power offers 0 cents per kWh exported all other times. All amounts are GST-inclusive.'
+  const band = (unitPrice: string, volume?: number, startTime = '17:30', endTime = '21:29') => ({
+    description,
+    scheme: 'OTHER',
+    payerType: 'RETAILER',
+    tariffUType: 'timeVaryingTariffs',
+    timeVaryingTariffs: [
+      {
+        rates: [{ volume, unitPrice }],
+        period: 'P1D',
+        timeVariations: [{ days, startTime, endTime }],
+      },
+    ],
+  })
+  const first = band('0.35', 15),
+    outside = band('0.00', undefined, '21:30', '17:29')
+  const price = (tail: string) => exportTrack([first, band(tail), outside])
+  assert.deepEqual(price('0.10').value?.sell.periods[0]?.allowance, {
+    firstKWh: 15,
+    excess: '0.10',
+  })
+  assert.equal(price('0.09').gap, 'missing excess')
+})

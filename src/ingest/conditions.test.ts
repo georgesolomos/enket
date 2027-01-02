@@ -614,3 +614,114 @@ it('charges the listed ENGIE GreenPower daily amount once when the weekly tier a
     assert.equal(plan.charges.greenDaily, undefined)
   }
 })
+
+it('excludes only the conditional Tango communications fee and explains the annual exposure', () => {
+  const fee = {
+    type: 'OTHER',
+    term: 'FIXED',
+    amount: '2.75',
+    description:
+      'COMMS Type 3-4 metering charge (if applicable) per meter per day. Additional fees may apply for the recovery of amounts connected with meter service provision and the installation of a new meter at your Supply Address.',
+  }
+  const read = (fees: unknown[], brand = 'tango') =>
+    compilePlan({
+      ...detail,
+      brand,
+      planId: 'TAN797773MR@VEC',
+      electricityContract: { ...detail.electricityContract, fees },
+    })
+  assert.deepEqual(read([fee]).holds, [])
+  assert.match(read([fee]).checks.join(' '), /\$2.75 per meter per day.*1,003.75/)
+  for (const result of [
+    read([fee, fee]),
+    read([fee], 'other'),
+    read([{ ...fee, amount: '2.76' }]),
+    read([fee, { type: 'OTHER', term: 'FIXED', amount: '1' }]),
+  ])
+    assert.ok(result.holds.includes('additional fees unresolved'))
+})
+
+it('requires the exact free general circuit and excess before clearing a Victorian nominal price', () => {
+  const days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']
+  const read = (volume: number, brand = 'globird') =>
+    compilePlan({
+      ...detail,
+      brand,
+      type: 'MARKET',
+      displayName: 'GloBird FREELUNCH Residential',
+      planId: 'GLO803629MR@VEC',
+      electricityContract: {
+        pricingModel: 'TIME_OF_USE',
+        timeZone: 'LOCAL',
+        incentives: [
+          {
+            eligibility:
+              '$0.00 for the first 24kwh/day between 11am-2pm (Local Time), excluding controlled load.',
+          },
+        ],
+        tariffPeriod: [
+          {
+            ...detail.electricityContract.tariffPeriod[0],
+            singleRate: undefined,
+            rateBlockUType: 'timeOfUseRates',
+            timeOfUseRates: [
+              {
+                displayName: 'Free usage period',
+                period: 'P1D',
+                rates: [{ unitPrice: '0.000001', volume }, { unitPrice: '0.20' }],
+                timeOfUse: [{ days, startTime: '11:00', endTime: '14:00' }],
+              },
+              {
+                rates: [{ unitPrice: '0.30' }],
+                timeOfUse: [{ days, startTime: '14:00', endTime: '11:00' }],
+              },
+            ],
+          },
+        ],
+      },
+    })
+  assert.equal(read(24).purchase?.buy.periods[0]?.price, '0')
+  assert.ok(read(25).holds.includes('conflicting free period or hourly cap'))
+  assert.ok(read(24, 'other').holds.includes('conflicting free period or hourly cap'))
+})
+
+it('requires a reviewed Dodo standing revision for the Solar Sharer daily reset', () => {
+  const days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']
+  const read = (lastUpdated: string) =>
+    compilePlan({
+      ...detail,
+      brand: 'dodo',
+      type: 'STANDING',
+      planId: 'DOD1109070SRE2@EME',
+      lastUpdated,
+      displayName: 'Solar Sharer Offer',
+      electricityContract: {
+        pricingModel: 'TIME_OF_USE',
+        timeZone: 'LOCAL',
+        tariffPeriod: [
+          {
+            ...detail.electricityContract.tariffPeriod[0],
+            singleRate: undefined,
+            rateBlockUType: 'timeOfUseRates',
+            timeOfUseRates: [
+              {
+                description: '11am to 2pm Everyday (Solar Sharer Offer Free Period)',
+                period: 'P1Y',
+                rates: [{ unitPrice: '0', volume: 24 }, { unitPrice: '0.20' }],
+                timeOfUse: [{ days, startTime: '11:00', endTime: '13:59' }],
+              },
+              {
+                rates: [{ unitPrice: '0.30' }],
+                timeOfUse: [{ days, startTime: '14:00', endTime: '10:59' }],
+              },
+            ],
+          },
+        ],
+      },
+    })
+  assert.deepEqual(read('2026-10-05T14:05:19.491Z').purchase?.buy.periods[0]?.allowance, {
+    firstKWh: 24,
+    excess: '0.20',
+  })
+  assert.equal(read('2026-10-05T14:05:19.492Z').buyGap, 'tier reset')
+})

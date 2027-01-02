@@ -1,3 +1,4 @@
+import { tangoMeter } from '../national/terms.ts'
 import { flowEstimate, flowPurchase } from './flow-estimate.ts'
 import { z } from 'zod'
 import { normalise } from '../offer.ts'
@@ -71,10 +72,31 @@ function dailySupply(c: Contract, holds: Set<string>) {
     : null
   return { daily, changes }
 }
+// January Victorian Tango residential plans. Exclude only this
+// conditional charge, once, and keep every other fee in the reader.
+function installationFees(detail: Detail, fees: unknown, checks: string[]) {
+  if (detail.brand !== 'tango' || !detail.planId.endsWith('@VEC') || !Array.isArray(fees))
+    return fees
+  const matching = fees.filter(
+    (f) =>
+      f?.type === 'OTHER' &&
+      f.term === 'FIXED' &&
+      f.amount === '2.75' &&
+      f.description ===
+        'COMMS Type 3-4 metering charge (if applicable) per meter per day. Additional fees may apply for the recovery of amounts connected with meter service provision and the installation of a new meter at your Supply Address.',
+  )
+  if (matching.length !== 1) return fees
+  checks.push(tangoMeter)
+  return fees.filter((f) => f !== matching[0])
+}
+
 function costs(detail: Detail, holds: Set<string>, checks: string[]) {
   const c = detail.electricityContract
   const { remaining, greenDaily, unresolvedGreen } = bundledFees(c, detail.brand)
-  const fees = feeTerms(remaining, detail.brand === 'engie' ? c['incentives'] : undefined)
+  const fees = feeTerms(
+    installationFees(detail, remaining, checks),
+    detail.brand === 'engie' ? c['incentives'] : undefined,
+  )
   if (fees.waiver)
     checks.push(
       'Includes $5 a year for My NRMA after the free first year. Check eligibility and renewal.',
@@ -183,7 +205,22 @@ function generalModel(model: unknown) {
   return undefined
 }
 
-function general(c: Contract, checks: string[]) {
+// January Dodo standing offers. Match the revision before applying
+// the AER 2026–27 local daily reset to the named 24 kWh step.
+const sharerRevisions = new Map([
+  ['DOD1109070SRE2@EME', '2026-10-05T14:05:19.491Z'],
+  ['DOD1109081SRE1@EME', '2026-06-30T14:07:34.062Z'],
+  ['DOD1124948SRE2@EME', '2026-10-05T14:05:19.629Z'],
+  ['DOD1212805SRE1@EME', '2026-10-20T02:35:48.968Z'],
+  ['DOD1212807SRE1@EME', '2026-10-20T02:40:03.076Z'],
+])
+function general(detail: Detail, checks: string[]) {
+  const c = detail.electricityContract
+  const sharer =
+    detail.brand === 'dodo' &&
+    detail['type'] === 'STANDING' &&
+    detail.displayName === 'Solar Sharer Offer' &&
+    sharerRevisions.get(detail.planId) === detail.lastUpdated
   const ordinary = c.tariffPeriod.filter((p) => p.rateBlockUType !== 'demandCharges')
   let purchase = purchaseTrack(ordinary, c['pricingModel'], c['timeZone'])
   if (purchase.gap === 'tier reset') {
@@ -192,6 +229,7 @@ function general(c: Contract, checks: string[]) {
       c['pricingModel'],
       c['timeZone'],
       JSON.stringify(c['incentives'] ?? []),
+      sharer,
     )
     if (purchase.value) checks.push('daily reset from the stated free usage limit')
   }
@@ -296,6 +334,45 @@ function creditGap(
     return 'different purchase and sale clocks'
   return basis === 'published' ? credit.gap : basis
 }
+// January 2027 Victorian cards encode a nominal microdollar. Only
+// accept a matching explicit zero, clock, tranche, and excess rate.
+function freeIncentive(d: Detail, p: NonNullable<Purchase['value']>) {
+  if (
+    d.brand !== 'globird' ||
+    !d.planId.endsWith('MR@VEC') ||
+    p.clock !== 'LOCAL' ||
+    d['type'] !== 'MARKET'
+  )
+    return false
+  const lunch = d.displayName.includes('FREELUNCH')
+  if (!lunch && !d.displayName.includes('FOUR4FREE')) return false
+  const text = lunch
+    ? '$0.00 for the first 24kwh/day between 11am-2pm (Local Time), excluding controlled load.'
+    : '$0.00 for the first 30 kWh/day between 11am-3pm (Local Time), excluding controlled load.'
+  const terms = d.electricityContract['incentives']
+  if (!Array.isArray(terms) || !terms.some((t) => t?.eligibility === text)) return false
+  const bands = p.buy.periods.filter((b) => b.price === '0.000001')
+  const band = bands[0],
+    tier = band?.allowance
+  if (
+    bands.length !== 1 ||
+    !band ||
+    band.season ||
+    band.pool !== undefined ||
+    band.days !== 'daily' ||
+    band.from !== '11:00' ||
+    band.until !== (lunch ? '14:00' : '15:00') ||
+    !tier ||
+    tier === 'uncapped' ||
+    tier.firstKWh !== (lunch ? 24 : 30) ||
+    !tier.excess ||
+    Number(tier.excess) <= 0
+  )
+    return false
+  band.price = '0'
+  return true
+}
+
 /** Private, source-bound components for an indicative year. Preserve
  * unresolved costs, access conditions, and independent price tracks.
  * No result authorises switching, stored exports, or publication. */
@@ -304,7 +381,7 @@ export function compilePlan(detail: Detail, offer = normalise(detail)) {
   const { checks, requires, enrolment, signUp, overnight } = accessTerms(detail)
   const holds = new Set<string>()
   const { imports, exports, vpp } = offer.interpretation
-  const ordinary = general(c, checks)
+  const ordinary = general(detail, checks)
   const purchase = ordinary.gap === 'tier reset' ? (flowPurchase(detail) ?? ordinary) : ordinary
   const { credit, averageMonths, qualification } = solarRates(c)
   if (qualification) checks.push(qualification)
@@ -316,6 +393,14 @@ export function compilePlan(detail: Detail, offer = normalise(detail)) {
     )
   )
     holds.add('conflicting free period or hourly cap')
+  if (
+    holds.has('conflicting free period or hourly cap') &&
+    purchase.value &&
+    freeIncentive(detail, purchase.value)
+  ) {
+    holds.delete('conflicting free period or hourly cap')
+    checks.push('Free general usage up to the listed daily limit. Controlled load is separate.')
+  }
   const peak = monthlyPeak(c)
   if (!peak) demandCheck(detail, holds)
   else checks.push('monthly maximum half-hour demand, check interval peaks')

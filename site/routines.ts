@@ -1,4 +1,4 @@
-import { circuitWarning } from '../src/national/terms.ts'
+import { circuitWarning, sumoIncome, tangoMeter } from '../src/national/terms.ts'
 import { storedWindow } from './offers.ts'
 import type { Query } from '../src/national/request.ts'
 import type { Row, Model } from './model.ts'
@@ -196,6 +196,15 @@ export function planPicks({
   ) {
     const key = row.facts.key
     const notes = tie ? ['Equal lowest cost'] : []
+    for (const warning of [tangoMeter, sumoIncome]) {
+      if (row.checks.includes(warning)) notes.push(warning)
+      if (
+        reference?.status === 'indicative' &&
+        reference.key !== key &&
+        versions[reference.key]?.checks.includes(warning)
+      )
+        notes.push('Current plan — ' + warning)
+    }
     if (circuitWarning(row.checks))
       notes.push('Check the circuit fee. An extra charge could change the pick.')
     else if (

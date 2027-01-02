@@ -215,3 +215,39 @@ it('explains the wholesale membership even when the purchase gap is generic', ()
   assert.ok(row.checks.some((c) => c.includes('membership fee and wholesale prices')))
   assert.deepEqual(row.automatic?.holds, ['purchase unresolved'])
 })
+
+it('applies the Solar Sharer local clock only to matching three-hour standing periods', () => {
+  const standing = {
+    ...offer,
+    observedAt: '2027-01-01T03:00:00Z',
+    endpoint: 'covau',
+    offerType: 'STANDING' as const,
+    name: 'Solar Sharer Offer',
+  }
+  const price = (until: string, network = 'Ausgrid') =>
+    marketRow(standing, network, '2113', '2027-01-02T04:00:00Z', {
+      ...compiled,
+      purchase: {
+        clock: 'AEST',
+        buy: {
+          default: '0.30',
+          periods: [
+            {
+              from: '11:00',
+              until,
+              price: '0',
+              days: 'daily',
+              allowance: { firstKWh: 24, excess: '0.30' },
+            },
+          ],
+        },
+      },
+    })
+  const local = price('14:00')
+  assert.ok(local.kind === 'recurring')
+  assert.equal(local.clock, 'LOCAL')
+  for (const plan of [price('15:00'), price('14:00', 'SA Power Networks')]) {
+    assert.ok(plan.kind === 'recurring')
+    assert.ok(plan.automatic?.holds.includes('confirm local free hours against the standing offer'))
+  }
+})

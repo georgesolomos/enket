@@ -191,7 +191,7 @@ function threeHourLimit(
 // January v3 details sometimes put the card period (or its P1Y
 // default) on a free window. Interpret only an explicit daily quantity
 // for this exact local period, never a generic free-hours claim.
-function dailyReset(b: Block, words: string): Block {
+function dailyReset(b: Block, words: string, solarSharer: boolean): Block {
   const [first, tail] = b.rates
   if (
     b.period !== 'P1Y' ||
@@ -207,6 +207,16 @@ function dailyReset(b: Block, words: string): Block {
   const start = w.startTime,
     end = w.endTime
   const v = first.volume
+  // DMO 8 (2026–27), Solar Sharer, 24 kWh per local day.
+  // Only the named free block may override Dodo's card-wide P1Y.
+  if (
+    solarSharer &&
+    v === 24 &&
+    start === '11:00' &&
+    end === '13:59' &&
+    /^(?:11am to 2pm Everyday \()?Solar Sharer Offer Free Period\)?$/.test(b.description ?? '')
+  )
+    return { ...b, period: 'P1D' }
   const explicit = threeHourLimit(start, end, v, words, b)
   const fiveHours =
     v === 15 &&
@@ -221,7 +231,13 @@ function dailyReset(b: Block, words: string): Block {
 /** Compile one complete v3 general circuit, including daily steps.
  * Return the contract clock and pre-GST AUD/kWh. A gap holds purchases
  * independently of daily fees, separate circuits, and direct credits. */
-export function purchaseTrack(value: unknown, model: unknown, zone: unknown, dailyTerms = '') {
+export function purchaseTrack(
+  value: unknown,
+  model: unknown,
+  zone: unknown,
+  dailyTerms = '',
+  solarSharer = false,
+) {
   return attempt(() => {
     const periods = z.array(tariff).min(1).max(24).parse(value)
     const clock = z.enum(['LOCAL', 'AEST']).default('AEST').parse(zone)
@@ -241,7 +257,9 @@ export function purchaseTrack(value: unknown, model: unknown, zone: unknown, dai
         ? [{ ...daily, ...charge(p.singleRate!, true) }]
         : week(
             p.timeOfUseRates!.map((b) =>
-              (p.timeZone ?? clock) === 'LOCAL' && dailyTerms ? dailyReset(b, dailyTerms) : b,
+              (p.timeZone ?? clock) === 'LOCAL' && dailyTerms
+                ? dailyReset(b, dailyTerms, solarSharer)
+                : b,
             ),
             true,
             i * 1000,
@@ -265,6 +283,16 @@ type Fit = z.infer<typeof fit>
 function nextRate(a: Fit, b: Fit, first: Block) {
   const tail = b.timeVaryingTariffs?.[0]
   const prose = [a.description, b.description].join(' ')
+  const additional =
+    a.description === b.description &&
+    a.description ===
+      'Flow Power offers 35 cents per kWh for the first 15kWh exported each day between 5:30PM and 9:30PM and 10 cents per kWh for additional exports during the same time window. Flow Power offers 0 cents per kWh exported all other times. All amounts are GST-inclusive.' &&
+    first.rates[0]?.volume === 15 &&
+    first.rates[0].unitPrice === '0.35' &&
+    tail?.rates[0]?.unitPrice === '0.10' &&
+    first.timeVariations?.length === 1 &&
+    first.timeVariations[0]?.startTime === '17:30' &&
+    first.timeVariations[0].endTime === '21:29'
   const daily = first.period === 'P1D' || /first [\d.]+\s*kwh\/day/i.test(prose)
   if (
     !daily ||
@@ -274,7 +302,7 @@ function nextRate(a: Fit, b: Fit, first: Block) {
     !tail ||
     tail.rates.length !== 1 ||
     JSON.stringify(first.timeVariations) !== JSON.stringify(tail.timeVariations) ||
-    !/balance|thereafter|export over|kwh\+|next |above /i.test(prose)
+    (!additional && !/balance|thereafter|export over|kwh\+|next |above /i.test(prose))
   )
     return reject('missing excess')
   return tail.rates[0]!
@@ -302,6 +330,39 @@ function thirdRate(
     return reject('missing excess')
   return last.rates[0]!
 }
+// January GloBird EASYEV and FOUR4FREE. The last entry covers
+// “all other time” but only enumerates 23:00–24:00. Complete its
+// complement only for the stated seven-day evening window. The
+// normal week and tier checks still reject overlaps and missing rates.
+function otherHours(entries: Fit[], blocks: Block[]) {
+  const [peak, rest] = blocks
+  const evening = peak?.timeVariations?.[0]
+  const late = rest?.timeVariations?.[0]
+  if (
+    blocks.length !== 2 ||
+    !peak ||
+    !rest ||
+    !evening ||
+    !late ||
+    peak.timeVariations?.length !== 1 ||
+    rest.timeVariations?.length !== 1 ||
+    evening.startTime !== '16:00' ||
+    evening.endTime !== '22:59' ||
+    late.startTime !== '23:00' ||
+    late.endTime !== '23:59' ||
+    new Set(evening.days).size !== 7 ||
+    new Set(late.days).size !== 7 ||
+    rest.rates.length !== 1 ||
+    rest.rates[0]?.unitPrice !== '0.00' ||
+    !/^GloBird feed-in (?:for the first 30kwh\/day )?between 4pm and 11pm \(incl\. GST if any\)\.$/.test(
+      entries[0]?.description ?? '',
+    ) ||
+    entries.at(-1)?.description !== 'GloBird feed-in for all other time (incl. GST if any).'
+  )
+    return
+  rest.timeVariations.push({ ...late, startTime: '00:00', endTime: '15:59' })
+}
+
 // AER also publishes a single metered step as adjoining retailer
 // entries with identical hours. Require explicit correspondence. Never
 // infer an excess from an unrelated flat price or an incomplete week.
@@ -327,6 +388,7 @@ function timedCredits(entries: Fit[]) {
       i++
     }
   }
+  otherHours(entries, blocks)
   return week(blocks, false)
 }
 

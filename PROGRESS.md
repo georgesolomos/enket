@@ -3,6 +3,19 @@
 **2 January 2027 UTC · [P13e.5](audit/market/switching.md) passed
 locally. [P13e.6](#next-steps) is next. The comparison stays private.**
 
+## Conditional meter fees and free hours
+
+From d7f6ef5, [Tango's possible fee](audit/market/remaining.md)
+could reverse a $0.69 lead in 3061. The owner excluded it and
+approved no export income on prior flat zero Sumo offers. Reconciled
+free hours, direct export steps, and the existing CovaU correction.
+Node 26 check and coverage passed 2,303 tests. The first isolation
+run rejected a plan ID suffix in the worker. Bound the scenario to
+the January capture, offer class, and review date. Rechecked the
+prior edition hold. Private c46378e3 retained all scope. Built-site
+checks passed before the scope refinement. OVO date review and final
+replays follow. No selector changes or push.
+
 ## GreenPower and separate circuits
 
 From e5239e4, [GreenPower and circuit fees](audit/market/remaining.md)

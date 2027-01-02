@@ -902,3 +902,59 @@ it('asks about control on a scheduled subscription even when it is the bill refe
   assert.equal(result.reference?.status, 'held')
   assert.deepEqual(result.comparison.comparableKeys, [])
 })
+
+it('uses no export income only for the January Sumo flat zero scenario, keeping the actual rate unknown', async () => {
+  const observedAt = '2027-01-01T03:00:00Z'
+  const reviewedAt = '2027-01-02T04:08:00Z'
+  const plan = (id: string, price: string, endpoint = 'sumo-power') => ({
+    ...recurring(),
+    ...identity(coast, id + '@EME', endpoint),
+    observedAt,
+    reviewedAt,
+    imports: null,
+    directAUDPerKWh: null,
+    creditDates: { from: '2026-04-01', through: '2026-12-31' },
+    schedule: {
+      clock: 'LOCAL' as const,
+      buy: { default: '0.20', periods: [] },
+      sell: { default: price, periods: [] },
+    },
+    automatic: {
+      holds: [],
+      changes: null,
+      metering: null,
+      membership: null,
+      guaranteed: null,
+      circuits: [],
+    },
+  })
+  const zero = plan('SUM1', '0.00'),
+    positive = plan('SUM2', '0.01'),
+    other = plan('SUM3', '0.00', 'example'),
+    prior = { ...plan('SUM4', '0.00'), reviewedAt: observedAt }
+  const { manifest, files } = await buildRegionalRelease({
+    ...dates,
+    generatedAt: reviewedAt,
+    locations: [{ postcode: '2113', networks: [coast.distributor] }],
+    networks: [network(mixed([zero, positive, other, prior]))],
+  })
+  const run = await openRegion(manifest, files[coast.distributor]!)
+  const read = (estimateAtListedRates: boolean) =>
+    run({
+      at: '2027-01-02T05:00:00Z',
+      home: { ...home, solar: true, battery: false, solarYieldKWhPerKW: 6 },
+      estimateAtListedRates,
+      current: zero.key,
+    }).comparison
+  const m = read(true)
+  const row = m.versions[zero.key]!
+  assert.equal(row.annualAUD.status, 'indicative')
+  assert.equal(row.summer?.creditAUD, '0')
+  assert.ok(row.facts.kind === 'recurring')
+  assert.equal(row.facts.schedule?.sell.default, null)
+  assert.match(row.checks.join(' '), /No export income assumed/)
+  assert.equal(m.reference?.status, 'indicative')
+  for (const k of [positive.key, other.key, prior.key])
+    assert.equal(m.versions[k]!.annualAUD.status, 'held')
+  assert.equal(read(false).versions[zero.key]!.annualAUD.status, 'held')
+})

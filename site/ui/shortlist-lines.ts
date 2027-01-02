@@ -1,4 +1,4 @@
-import { circuitWarning } from '../../src/national/terms.ts'
+import { circuitWarning, sumoIncome, tangoMeter } from '../../src/national/terms.ts'
 import type { Day, Row, Season } from '../model.ts'
 import { energy } from '../format.ts'
 import { priceTracks } from './clock.ts'
@@ -162,6 +162,16 @@ export function featureLines(rows: Row[], home: Home, prices: (row: Row) => Pric
       label: 'Circuit fee',
       values: rows.map((row) => circuitWarning(row.checks) ?? 'See plan details'),
     })
+  for (const [label, warning] of [
+    ['Meter fee', tangoMeter],
+    ['Export income', sumoIncome],
+  ] as const) {
+    if (rows.some((row) => row.checks.includes(warning)))
+      lines.push({
+        label,
+        values: rows.map((row) => (row.checks.includes(warning) ? warning : 'See plan details')),
+      })
+  }
   if (home.solar) lines.push(line('Sell', 'sell'))
   if (rows.some((r) => r.facts.kind === 'recurring' && r.facts.reward))
     lines.push(line('Evening reward', 'reward'))

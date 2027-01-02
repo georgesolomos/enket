@@ -14,6 +14,45 @@ import type { compilePlan } from './compile.ts'
 type Components = ReturnType<typeof compilePlan>
 const unknown = { default: null, periods: [] }
 
+// AER DMO 8 Solar Sharer, July 2026–June 2027. The source marks
+// these local wall times as AEST. Never shorten a longer free window
+// or move a timed export or demand charge to a different clock.
+function localSharer(offer: Listing, distributor: string, reviewedAt: string, t: Components) {
+  const sa = distributor === 'SA Power Networks'
+  const nsw = [
+    'Ausgrid',
+    'Endeavour',
+    'Essential Energy',
+    'Essential Energy Standard',
+    'Essential Energy Far West',
+  ].includes(distributor)
+  const at = Date.parse(reviewedAt)
+  if (
+    (!sa && !nsw) ||
+    !['covau', 'sumo-power', 'tango', 'actewagl'].includes(offer.endpoint) ||
+    !offer.observedAt.startsWith('2027-01-01T') ||
+    at < Date.parse('2027-01-02T00:00:00Z') ||
+    at >= Date.parse('2027-06-30T14:00:00Z') ||
+    t.credit?.sell.periods.length ||
+    t.peak ||
+    t.charges.rebate
+  )
+    return false
+  const bands = t.purchase?.buy.periods.filter((b) => b.price !== null && !Number(b.price)) ?? []
+  return (
+    bands.length > 0 &&
+    bands.every(
+      (b) =>
+        b.from === (sa ? '12:00' : '11:00') &&
+        b.until === (sa ? '15:00' : '14:00') &&
+        b.allowance &&
+        b.allowance !== 'uncapped' &&
+        b.allowance.firstKWh === 24 &&
+        b.allowance.excess !== null,
+    )
+  )
+}
+
 /** Project one independently scoped candidate from a complete capture.
  * An unresolved export price holds only exported energy. The separate
  * circuit is never a purchase channel for the battery. */
@@ -26,7 +65,7 @@ export function marketRow(
   approve?: ReturnType<typeof storedBenefits>,
 ) {
   const { purchase, credit, charges, requires, enrolment, vpp } = t
-  const clock = purchase?.clock ?? 'AEST'
+  let clock = purchase?.clock ?? 'AEST'
   const unresolved = t.overnight && !allUsage(offer, distributor, reviewedAt)
   // The named window can be the default in a compressed schedule.
   // Do not invent an alternative from another time or another plan.
@@ -53,7 +92,12 @@ export function marketRow(
     distributor !== 'Energex' &&
     buy.periods.some((p) => p.price !== null && Number(p.price) === 0)
   ) {
-    holds.push('confirm local free hours against the standing offer')
+    if (localSharer(offer, distributor, reviewedAt, t)) {
+      clock = 'LOCAL'
+      checks.push(
+        'Solar Sharer uses local time and a daily 24 kWh general allowance. Check daylight saving times.',
+      )
+    } else holds.push('confirm local free hours against the standing offer')
   }
   const automatic = {
     ...(t.peak && { peak: t.peak }),

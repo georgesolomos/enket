@@ -134,6 +134,13 @@ export function circuitWarning(checks: readonly string[]) {
   return checks.find((check) => check === circuitEstimate || check === listedCircuitEstimate)
 }
 
+// Owner-approved scenarios for the January 2027 comparison.
+// Retain these notices on the affected plan and exact bill.
+export const tangoMeter =
+  'Excludes Tango’s Type 3–4 communications charge. If it applies, add $2.75 per meter per day ($1,003.75 per year).'
+export const sumoIncome =
+  'No export income assumed. Sumo’s zero rate ended on 31 December 2026. Check the current rate.'
+
 const circuit = z
   .strictObject({
     index: z.int().nonnegative(),

@@ -1,4 +1,4 @@
-import { circuitEstimate } from '../../src/national/terms.ts'
+import { circuitEstimate, tangoMeter, sumoIncome } from '../../src/national/terms.ts'
 import { it } from 'node:test'
 import assert from 'node:assert/strict'
 import { createStaticCatalogue } from '../../src/national/snapshot.ts'
@@ -127,4 +127,14 @@ it('flags an estimated circuit fee beside the relevant pick, including a tie', (
   pick.checks.push(circuitEstimate)
   pair.tie = true
   assert.match(planPicks(model).facts[0].note!, /Equal lowest cost · Check the circuit fee/)
+})
+
+it('keeps the possible annual meter cost and export assumption next to the pick', () => {
+  const { model } = plans(balanced, 100)
+  const pick = model.versions[model.comparison.annualPick!]!
+  for (const term of [tangoMeter, sumoIncome]) {
+    pick.checks.push(term)
+    assert.ok(planPicks(model).facts[0].note?.includes(term))
+    pick.checks.pop()
+  }
 })
