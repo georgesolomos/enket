@@ -4,10 +4,7 @@ import { area, localEdition } from './editions.ts'
 import { test, enter, button } from './fixture.ts'
 import { accessible } from '../showcase/fixture.ts'
 
-test('Submitting a home gives visible feedback and can be cancelled without losing the draft', async ({
-  site,
-  page,
-}) => {
+test('Change home appears on results after the loading screen', async ({ site, page }) => {
   const hold = site.holdPointer()
   try {
     await enter(page, '5000')
@@ -15,12 +12,13 @@ test('Submitting a home gives visible feedback and can be cancelled without losi
     await expect(page.getByRole('status')).toHaveText('Checking for plans…')
     await expect(page.getByRole('status')).toBeInViewport()
     await expect(page.locator('.spinner')).toBeVisible()
-    await button(page, 'Change home').click()
-    await expect(page.getByRole('textbox', { name: 'Postcode' })).toHaveValue('5000')
-    await expect(button(page, 'Compare plans')).toBeEnabled()
+    await expect(button(page, 'Change home')).toHaveCount(0)
   } finally {
     hold.release()
   }
+  await button(page, 'Change home').click()
+  await expect(page.getByRole('textbox', { name: 'Postcode' })).toHaveValue('5000')
+  await expect(button(page, 'Compare plans')).toBeEnabled()
 })
 
 test('Browse ten at a time, return to the start, and search the whole list offline', async ({

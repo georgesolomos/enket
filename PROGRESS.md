@@ -4,6 +4,18 @@
 passed locally. [P13e.3 · Controlled loads and supply](#next-steps)
 is next. The comparison remains private.**
 
+## Checking for plans
+
+**2 January 2027 UTC · from f4edad0.** The [loading screen](site/App.svelte)
+no longer offers **Change home**. Households can edit their details
+once results, a supply question, or a recovery screen appears.
+The [browser test](test/site/suggestions.spec.ts) holds the first lookup
+and checks that returning from results retains the postcode.
+
+Node 26 via mise passed check, coverage (2,265 tests), both builds,
+and 260 website checks. Separate pricing test edits are outside this change.
+Svelte MCP was unavailable. No change to prices or the private catalogue.
+
 ## Comparing shortlisted plans
 
 **2 January 2027 UTC · from 5c2ef20.** Choose usage rates on the

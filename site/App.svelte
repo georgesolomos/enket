@@ -332,7 +332,6 @@
     <ProgressSpinner />
     <p role="status">{status}</p>
     <p>We’re checking your supply and comparing costs for your home.</p>
-    <button type="button" onclick={onchangehome}>Change home</button>
   </main>
 {:else}
   <p class={calculating ? 'updating' : 'visually-hidden'} role="status">
@@ -464,12 +463,6 @@
   .loading [role='status'] {
     font-size: 1.4rem;
     font-weight: 850;
-  }
-  .loading button {
-    color: var(--green);
-    min-height: 2.75rem;
-    font-weight: 800;
-    text-decoration: underline;
   }
   .unapplied {
     display: flex;

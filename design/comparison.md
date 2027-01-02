@@ -21,9 +21,10 @@ calls for retry. A confirmed coverage gap calls for a bill check.
 A plan with an unknown price may still have useful hours to inspect.
 
 Show **Checking for plans…** immediately on submission and on a
-bookmark. Keep **Change home** available to cancel. On a network or
-town question, keep the choices in view and mark the submit button
-busy. The [spinner](../site/ui/ProgressSpinner.svelte) stays still when
+bookmark. Omit **Change home** from this loading screen. On a network
+or town question, keep the choices visible and **Change home** available
+while the submit button is busy. The
+[spinner](../site/ui/ProgressSpinner.svelte) stays still when
 the device requests reduced motion.
 
 When a household changes a tariff filter or battery routine, keep
