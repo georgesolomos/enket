@@ -82,7 +82,10 @@ test('Reloading the same address picks up the new page and its plan files togeth
   site,
 }) => {
   const address = page.url()
-  const pageFiles = new Map([['/', Buffer.from('<html lang="en-AU"><body>New page</body></html>')]])
+  const pageFiles = new Map([
+    ['/', Buffer.from('<html lang="en-AU"><body>New page</body></html>')],
+    ['/how-enket-works.html', Buffer.from('<html lang="en-AU"><body>New guide</body></html>')],
+  ])
   const path = '/v1/latest.json'
   const files = new Map([[path, '{"example":"next"}']])
   site.replace(pageFiles, files)
@@ -90,6 +93,10 @@ test('Reloading the same address picks up the new page and its plan files togeth
   expect(page.url()).toBe(address)
   await expect(page.locator('html')).toHaveAttribute('data-catalogue', 'private')
   await expect(page.locator('body')).toHaveText('New page')
+  await page.goto(site.url + 'how-enket-works.html')
+  await expect(page.locator('html')).toHaveAttribute('data-catalogue', 'private')
+  await expect(page.locator('body')).toHaveText('New guide')
+  await page.goto(address)
   expect(() => site.replace(new Map([['/', Buffer.from('Damaged')]]), new Map())).toThrow(/label/)
   expect(() => site.replace(pageFiles)).toThrow(/Missing real plans/)
   expect(await page.evaluate(async (url) => (await fetch(url)).text(), path)).toBe(files.get(path))

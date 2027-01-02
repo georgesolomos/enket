@@ -1,45 +1,40 @@
 # Enket · current work
 
-**2 January 2027 UTC · P13e.7 · Private comparison only**
+**2 January 2027 UTC · P13e.7 guide follow-up · Private comparison only**
 
 ## Checkpoint
 
-From `16ffc67` through `8f869c5` and the guide in this checkpoint.
-[Household replay](audit/market/experience.md#switching-and-missing-prices)
-covers all four homes, both circuits, and both networks. With 10 kW solar
-and 32 kWh usable storage in 5024, Flow leads on general supply and
-Origin on a separate circuit. Check the meter and tariff. In 2113,
-[GreenPower](audit/market/remaining.md#what-does-greenpower-add) adds
-$52.12 a year for the solar-only home. Check how the bill is paid.
+From `c9d911c`. [How Enket works](design/comparison.md#how-enket-works)
+has a shareable static address without household details. Direct visits
+need JavaScript and no catalogue. From a loaded home, use Back or Escape
+offline to keep the draft, routine, and stars. Reload needs the server.
 
-Matched offers have one tab each. Joining restrictions take precedence
-over missing prices. [Private review](audit/market/counts.md#review-missing-prices-by-supply)
-retains both reasons and reconciled the existing ledger. Catalogue scope
-uses index and offer counts. Archived annotations are readable. New
-snapshots omit the fixed label. Verified the two new fictional IDs.
-The site now rejects a broken catalogue implementation.
+The fictional timer example favours Free hours with midday charging and
+Flat without it. Set and forget still allows free charging. Use Custom
+and Never to test refusal. Check controlled load, payment, export limits,
+and unquoted fees before switching. No pricing or consent changes.
+[Source rights and capture dates](review/release-readiness.md) still need
+confirmation before publication. No household usability study this turn.
 
-Retailer exclusions preserve stars and bill references. The owner approved
-[opt-in storage](DECISIONS.md#frontend-and-identity) for one home. Bookmarks
-start fresh. Offline resume needs a loaded catalogue. Reload needs the server.
-No eligibility, consent, or results saved. The guide explains the choices.
+[Previous household checks](audit/market/experience.md#switching-and-missing-prices)
+cover both circuits and all four homes. The previous local preview check
+verified `8dc38cc5`. The server was stopped and the baseline preserved.
+No selector, preview edition, or private store changes here.
 
-Local checks included focused Node and browser cases, check:coverage
-(then corrected fictional pins, 13 operator tests, test:coverage with
-2,311 passing, 99.42% lines and 95.32% branches, and four probes),
-both Svelte checks and builds, release checks, worker parity, 292 site
-tests, and 488 showcase tests with one desktop-only case skipped on phone.
-Private Chromium checks used simulated phone and desktop widths.
-The updated historical walkthrough passed 22 cases at each width,
-unsupported 0872, bookmark retry, and all 64 pages of other listings.
-The former midday slider and today's total-use slider answer different
-questions. See the replay above.
+Local checks included focused bookmark and guide tests. check:coverage
+stopped at a browser global in shared TypeScript. Passed the pathname
+in, then passed check:static, test:coverage (2,312 tests, 99.42% lines,
+95.32% branches), four probes, and both builds. Repeated static checks
+and Storybook after final copy and fixture edits. Site run passed 296
+of 298. Fixed the one-page replacement fixture at both widths. All 36
+guide, catalogue, and listing checks passed on rerun with release checks.
+Inspected desktop and phone layouts. No shared UI or engine changes,
+so skipped showcase journeys and worker parity.
 
-After P13e.7, the owner requested a local preview update. Verified
-`8dc38cc5` via `npm start` and stopped the server. The comparison baseline
-stayed unchanged. Roadmap clarification only since then. Checked links
-and diff. No code tests for this edit. Separate guide, site, Vite, and
-test edits are pending in the working tree. Preserve them.
+The obsolete private driver expected old names and controls. The
+[updated replay](audit/market/experience.md#local-review) passed all
+22 cases per width, unsupported 0872, and bookmark retry. No pending
+guide edits or blockers.
 
 ## Next steps
 

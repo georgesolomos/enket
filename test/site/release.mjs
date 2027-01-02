@@ -55,13 +55,13 @@ for (const output of built.output) {
   const file = output.fileName
   assert.match(
     file,
-    /^(index\.html|assets\/(index-|worker-|nunito-sans-latin-wght-normal-)[\w-]+\.(js|css|woff2))$/,
+    /^((index|how-enket-works)\.html|assets\/(main-|worker-|nunito-sans-latin-wght-normal-)[\w-]+\.(js|css|woff2))$/,
   )
   files.push(file)
   const bytes = readFileSync('dist/' + file)
   if (file.endsWith('.js')) {
     const licences = ['LICENSE', 'node_modules/zod/LICENSE']
-    if (file.startsWith('assets/index-'))
+    if (file.startsWith('assets/main-'))
       licences.push('node_modules/svelte/LICENSE.md', 'node_modules/esm-env/LICENSE')
     for (const path of licences) {
       assert.ok(bytes.includes(readFileSync(path)), 'Missing ' + path)

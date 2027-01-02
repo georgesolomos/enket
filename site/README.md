@@ -45,8 +45,9 @@ edit offline. **Try again** refreshes and applies the draft. Opening a new
 bookmark cancels pending work and clears saved choices. See
 [website visits](../ARCHITECTURE.md#website-visits).
 
-Read [How Enket works](ui/HowItWorks.svelte) offline from the first
-visit or results. [Return to the comparison](../design/comparison.md#how-enket-works)
+[How Enket works](how-enket-works.html) has its own static entry.
+[main.js](main.js) mounts only the guide there. The same content opens
+offline from the loaded entry or results. [Return to the comparison](../design/comparison.md#how-enket-works)
 without reloading. The correction email link contains only the
 [confirmed contact](../review/editions.md#when-collection-fails).
 

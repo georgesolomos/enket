@@ -3,7 +3,8 @@
   import { catalogueLabel, entryNotice } from './catalogue.ts'
   import { onDestroy, tick, untrack } from 'svelte'
   import ProgressSpinner from './ui/ProgressSpinner.svelte'
-  import HowItWorks from './ui/HowItWorks.svelte'
+  import { onGuide } from './guide.ts'
+  import GuideLink from './ui/GuideLink.svelte'
   import HouseholdEntry from './ui/HouseholdEntry.svelte'
   import CoveragePanel from './ui/CoveragePanel.svelte'
   import CatalogueNotice from './ui/CatalogueNotice.svelte'
@@ -204,9 +205,11 @@
   }
 
   // Replace the current entry so normal edits don't accumulate household history.
+  let homeHash = ''
   function setLink(home?: EntryHome) {
     const url = new URL(location.href)
     url.hash = home ? homeFragment(home) : ''
+    homeHash = url.hash
     if (url.href !== location.href) history.replaceState(null, '', url)
   }
 
@@ -305,7 +308,13 @@
   }
 </script>
 
-<svelte:window onhashchange={openLink} />
+<svelte:window
+  onhashchange={() => {
+    // History traversal to the guide hides the bookmark. Returning restores
+    // its fragment without starting a new visit or losing offline edits.
+    if (!onGuide(location.pathname) && location.hash !== homeHash) openLink()
+  }}
+/>
 
 {#snippet catalogueNotice()}
   {#if active}
@@ -427,7 +436,7 @@
   {/key}
   <div class="privacy">
     <p>{entryNotice} The server can see which regional plan file you download.</p>
-    {#if !active && !waiting}<HowItWorks />{/if}
+    {#if !active && !waiting}<GuideLink />{/if}
   </div>
 </div>
 {#if active}

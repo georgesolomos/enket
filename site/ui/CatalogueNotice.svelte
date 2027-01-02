@@ -4,7 +4,7 @@
   import type { Response } from '../../src/national/worker.ts'
   import { nameIndex } from './savings.ts'
   import { versionDates } from './lookup.ts'
-  import HowItWorks from './HowItWorks.svelte'
+  import GuideLink from './GuideLink.svelte'
   import ActionButton from './ActionButton.svelte'
   import { catalogueAge, catalogueTime, sourceStatus } from './catalogue.ts'
 
@@ -98,7 +98,7 @@
       onclick={onretry}
     />
   {/if}
-  <HowItWorks generatedAt={freshness.generatedAt} />
+  <GuideLink generatedAt={freshness.generatedAt} />
 </aside>
 
 <style>

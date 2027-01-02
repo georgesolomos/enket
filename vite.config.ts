@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { readFileSync } from 'node:fs'
 import { svelte } from '@sveltejs/vite-plugin-svelte'
 import { defineConfig } from 'vite'
@@ -16,7 +17,12 @@ export default defineConfig({
     fs: { allow: ['.', '../src', '../node_modules', '../design/rooftop.svg'] },
   },
   build: {
-    rolldownOptions: notices('node_modules/svelte/LICENSE.md', 'node_modules/esm-env/LICENSE'),
+    rolldownOptions: {
+      ...notices('node_modules/svelte/LICENSE.md', 'node_modules/esm-env/LICENSE'),
+      input: ['index.html', 'how-enket-works.html'].map((file) =>
+        fileURLToPath(new URL('site/' + file, import.meta.url)),
+      ),
+    },
   },
   worker: { format: 'es', rolldownOptions: notices() },
 })

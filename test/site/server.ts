@@ -24,11 +24,13 @@ function builtAssets() {
 }
 
 function label(assets: Map<string, Buffer>, privateFiles?: Map<string, string>) {
-  if (privateFiles) {
-    const page = assets.get('/')!.toString()
+  if (!privateFiles) return
+  for (const path of ['/', '/how-enket-works.html']) {
+    const page = assets.get(path)?.toString()
+    if (!page) throw Error('Missing catalogue page ' + path)
     const marked = page.replace('<html ', '<html data-catalogue="private" ')
     if (page === marked) throw Error('Missing private catalogue label')
-    assets.set('/', Buffer.from(marked))
+    assets.set(path, Buffer.from(marked))
   }
 }
 

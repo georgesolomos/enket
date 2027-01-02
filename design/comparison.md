@@ -29,10 +29,15 @@ Check the [entry stories](../showcase/LandingPage.stories.ts) and
 
 ### How Enket works
 
-Open the [guide](../site/ui/HowItWorks.svelte) from entry or results.
-Keep retry earlier in keyboard order after a failure. Keep the comparison
-mounted beneath the dialog. Escape and both return buttons restore focus
-without changing the link, routine, or shortlist. No download is needed.
+Share the [guide](../site/ui/HowItWorks.svelte) at
+`/how-enket-works.html`. Opening that page directly needs no household
+or catalogue. **Compare plans** leads to entry. Reloading needs the server.
+
+From entry or results, keep retry earlier in keyboard order after a
+failure. [Open the same guide](../site/ui/GuideLink.svelte) offline over
+the mounted comparison. Back, Escape, and both return buttons restore
+the previous address, focus, draft, routine, and shortlist. Forward
+reopens the guide. Only the comparison address carries a home fragment.
 
 The [fictional 2113 example](../test/site/guide.spec.ts) shows why a
 timer matters. Winter use leaves 11.2 kWh of the midday allowance for

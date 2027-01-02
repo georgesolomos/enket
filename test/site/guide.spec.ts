@@ -8,7 +8,7 @@ test('The guide explains the timer offline and preserves a partly entered home',
 }) => {
   const postcode = page.getByRole('textbox', { name: 'Postcode' })
   await postcode.fill('2113')
-  const open = button(page, 'How Enket works')
+  const open = page.getByRole('link', { name: 'How Enket works' })
   const guide = page.getByRole('dialog', { name: 'How Enket works' })
   const before = site.requests.length
   await page.context().setOffline(true)
@@ -58,9 +58,15 @@ test('Return from the guide to the same offline shortlist and routine', async ({
   await expect(rows).toHaveCount(2)
   const original = await rows.allTextContents()
   await page.context().setOffline(true)
-  const open = button(page, 'How Enket works')
+  const open = page.getByRole('link', { name: 'How Enket works' })
   const guide = page.getByRole('dialog', { name: 'How Enket works' })
   await open.click()
+  await expect(page).toHaveURL(site.url + 'how-enket-works.html')
+  await expect(page).toHaveTitle('How Enket works')
+  await page.goBack()
+  await expect(page).toHaveURL(bookmark)
+  await expect(routine).toBeChecked()
+  await page.goForward()
   await expect(guide).toContainText('Catalogue generated 28 Dec 2026')
   await guide.getByRole('button', { name: 'Back to comparison' }).last().click()
   await expect(open).toBeFocused()
@@ -68,4 +74,20 @@ test('Return from the guide to the same offline shortlist and routine', async ({
   expect(await rows.allTextContents()).toEqual(original)
   expect(page.url()).toBe(bookmark)
   expect(site.requests).toHaveLength(before)
+})
+
+test('The guide opens directly and reloads without requesting a catalogue', async ({
+  page,
+  site,
+}) => {
+  const link = page.getByRole('link', { name: 'How Enket works' })
+  await expect(link).toHaveAttribute('href', 'how-enket-works.html')
+  await page.goto(site.url + 'how-enket-works.html')
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'How Enket works' })).toBeVisible()
+  await expect(page.getByRole('main')).toContainText('Fictional example')
+  await accessible(page)
+  expect(site.requests.some((request) => request.path.startsWith('/v1/'))).toBe(false)
+  await page.getByRole('link', { name: 'Compare plans' }).first().click()
+  await expect(page.getByRole('textbox', { name: 'Postcode' })).toHaveValue('')
 })
