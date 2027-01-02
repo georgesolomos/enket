@@ -1,8 +1,20 @@
 # Enket · current work
 
-**2 January 2027 UTC · P13e.6 passed locally · Private comparison only**
+**2 January 2027 UTC · Static checks stage 1 passed locally · Private comparison only**
 
 ## Checkpoint
+
+From `ac807f1`, [ordinary lint](.oxlintrc.json) now catches explicit
+`any` that could hide a misspelt offer restriction, compiler suppressions
+as described in [Testing](TESTING.md#running-the-checks), and unused lint
+disables. No existing violations, source edits, or comparison changes.
+The existing CI job runs the same `check:static` command.
+
+A scratch offer failed with all five expected diagnostics. The corrected
+example with an explained `@ts-expect-error` passed and was removed.
+Prettier passed on the config. `mise exec -- npm run check` passed static
+checks, 2,304 Node tests, and four probe examples. Tooling only, so no
+coverage, browser suites, or private replays. Awaiting stage 2 approval.
 
 At `eb16c08`, the [overnight study](audit/market/overnight.md) showed
 why a 5024 household might change plans. With 10 kW solar, 32 kWh usable,
@@ -10,17 +22,6 @@ and winter use of 17 kWh/day, Flow led Origin by $2.47 at 50% sales.
 At 73%, shifting the same overnight use to midnight–4 am put Origin
 ahead by $2.30. Check meter fees, July prices, eligibility, and rewards.
 The reference rates were illustrative. The website stayed unchanged.
-
-Earlier verification covered 43 focused tests, five revisions, 101 sale
-settings, 24 annual calculations, both circuits for four homes, and offline
-edits on desktop and emulated phone. No physical phone or national sweep.
-The separate dependency refresh `8a88610` passed coverage, type-aware lint,
-worker parity, both builds, and browser suites with one wide-screen skip.
-
-The [national guide](src/national/README.md#reproduce-the-reversal)
-now traces a fictional 5000 shortlist. From `1d4a7cc`, verified both reward
-scenarios, 416 Node cases, worker parity, and local links. Documentation
-only. No full UI suites or private replays. Static checks remain next.
 
 For the later P13e.7 handover, start with 5024 and 2113 at 10 kW solar
 and 32 kWh usable. Retain .enket/remaining/baseline.json, the store and
@@ -30,15 +31,15 @@ Preserve selectors and the preview.
 
 ## Next steps
 
-> Complete [Tighten static checks](ROADMAP.md#tighten-static-checks).
-> Catch mistakes that could hide a restriction or a failed refresh while
-> preserving the household comparison. First run
-> `mise exec -- npm run check:static`. Inspect package.json, .oxlintrc.json,
-> the TypeScript projects, and .github/workflows/check.yml. No private inputs needed.
-> Trial low-noise rules, align formatting and readability checks, then
-> review entry points and browser boundaries. Keep type-aware lint advisory
-> under [the current decision](DECISIONS.md#static-checks). Demonstrate a
-> failure in scratch, remove it, and document material exceptions. Run
-> [applicable checks](TESTING.md#running-the-checks), verify each milestone,
-> and commit locally. Stop at roadmap acceptance and hand over to P13e.7.
-> No bulk rewrites, catalogue changes, hosting, publication, or push.
+> Continue [Tighten static checks](ROADMAP.md#tighten-static-checks).
+> Report each stage and wait for owner approval before implementing it.
+> For stage 2, first inspect package.json, .oxlintrc.json, and TESTING.md.
+> Trial both floating and misused promises in production src/ to catch
+> failed refreshes. Review complexity above 15. Keep both reviews advisory
+> under [the current decision](DECISIONS.md#static-checks). Stage 3 aligns
+> formatting and editor defaults. Stage 4 checks TypeScript entry points,
+> browser boundaries, and CI parity. No private inputs needed. Retain the
+> stage 1 failure evidence, document exceptions, run [applicable checks](TESTING.md#running-the-checks),
+> and commit each approved stage locally. Stop at roadmap acceptance and
+> hand over to P13e.7. No bulk rewrites, household or catalogue changes,
+> hosting, publication, or push.

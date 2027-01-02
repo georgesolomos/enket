@@ -221,6 +221,11 @@ informational. Review gaps by household risk.
 Use `mise exec -- npm run format` to apply formatting. Lint and both Svelte
 workspaces fail on warnings. See [editor diagnostics](test/browser.md#typescript-and-svelte).
 
+[Oxlint](.oxlintrc.json) rejects explicit `any`, unused lint disables,
+`@ts-ignore`, `@ts-nocheck`, and unexplained `@ts-expect-error` directives.
+For a deliberate type error, explain why it should fail on the directive
+line. TypeScript reports an unused `@ts-expect-error` in checked files.
+
 ### GitHub Actions
 
 All [jobs](.github/workflows/check.yml) must pass. CI splits static checks

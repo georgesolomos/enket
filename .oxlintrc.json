@@ -1,7 +1,10 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "categories": { "correctness": "error" },
+  "options": { "reportUnusedDisableDirectives": "error" },
   "rules": {
-    "no-unused-vars": ["error", { "ignoreRestSiblings": true }]
+    "no-unused-vars": ["error", { "ignoreRestSiblings": true }],
+    "typescript/ban-ts-comment": "error",
+    "typescript/no-explicit-any": "error"
   }
 }
