@@ -9,6 +9,35 @@ can reach households.
 Start from the repository root after [setup](../README.md#setup-and-checks).
 No scheduled job or AI call runs here.
 
+## Ask an agent to investigate
+
+For routine private updates, the owner asks an agent to investigate
+exceptions. Start with the [short terminal report](../audit/market/processing.md#how-enket-picks-up-new-plans).
+The owner can simply say
+
+> Check the latest Enket update. Investigate missing estimates and
+> surprising changes to the cheapest plans. Show me which household
+> choices changed, why, and anything you need me to decide.
+
+Use the report to find the affected plans. Compare the exact old and
+new records, dates, supply, circuit, and household, then check the
+retailer’s published terms and any earlier decision. Reproduce the
+choice locally and test any correction on a copy. Explain whether an
+offer disappeared, became cheaper, or can now be estimated because
+the calculation changed. Keep unconfirmed charges visible as unknown.
+
+For example, a 5024 household might see two Lumo Basic prices after
+an update. Show the [two estimates and the meter warning](../audit/market/refresh.md#can-a-5024-household-see-the-reviewed-estimate).
+If the existing decision covers the exact terms, report the outcome.
+If a new compulsory fee has no known price, explain what the household
+could lose and what source would settle it. Bring the owner any new
+policy choice with the practical consequences of each option.
+
+Record the number investigated, resolved, and escalated. Count only
+[actual human review time](../audit/market/refresh.md#review-load) for
+decisions people make. Keep agent investigation, engineering, and
+waiting separate. An agent cannot grant publication approval.
+
 ## Which decision do you need?
 
 1. **What changed?** Check the

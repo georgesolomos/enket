@@ -283,7 +283,8 @@ commitments for comparison. For the current private replay see
 ### How Enket picks up new plans
 
 The owner chose automatic switching after successful checks and a short
-terminal report on 2 January 2027. Keep this private. A dashboard can
+terminal report on 2 January 2027. [Ask an agent to investigate](../../review/README.md#ask-an-agent-to-investigate)
+anything unexpected. Keep this private. A dashboard can
 wait until we know which decisions take people the most time.
 
 1. From the repository root run `mise exec -- node audit/market/operator.ts status`.

@@ -192,12 +192,11 @@ Check sources, dates, privacy, corrections, and
 
 ### P13e.8. Catalogue maintenance and final acceptance
 
-**Can I trust the same shortlist after a price reset?** At entry, present
-actual changes between captures, a multi-retailer reset rehearsal, and
-measured human review effort separately. Distinguish scheduled ends from
-repricing. Ask the owner then whether the evidence suffices. Until that
-decision, retain the real price change requirement. This question does
-not block P13e.1–7.
+**Can I trust the same shortlist after a price reset?** Keep actual
+changes, scheduled ends, the multi-retailer rehearsal, and measured
+human review effort separate. The [owner accepted the rehearsal for
+now](DECISIONS.md#catalogue-maintenance). Revisit the evidence at the
+next real price change.
 
 #### Make the catalogue manageable first
 
@@ -256,9 +255,9 @@ browser. Record the manual steps and review effort for a routine update.
 #### Verify the maintained catalogue
 
 Repeat the [national procedure](review/editions.md#national-edition-pass) on the
-expanded candidate for a quiet refresh and a real substantial price
-change. The [January refresh](audit/market/refresh.md) and synthetic
-reset cover only part of this evidence.
+expanded candidate for a quiet refresh. Use the [two-retailer practice
+test](audit/market/refresh.md#two-retailer-practice-test) for the price
+change until the next real one. Keep the remaining checks below.
 
 - Repeat [independent price checks](#p13c-verify-prices-and-household-choices)
   and all four journeys on every supply. Report annual and partial outcomes,

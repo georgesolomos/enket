@@ -179,3 +179,99 @@ returned that ID. The [portable tests](../../test/site/local.test.ts)
 cover interrupted selection, missing records, corrupt objects, research
 paths, and cleanup. No human review session took place. These are
 engineering checks. No new price reset or public approval.
+
+## Two-retailer practice test
+
+**2 January 2027 UTC.** The owner accepted this exercise for now and
+will [revisit the evidence](../../DECISIONS.md#catalogue-maintenance)
+at the next real price change. Neither the January scheduled ends nor
+the later quiet download establishes repricing.
+
+Start with [the two schedules](../../examples/reset.ts), omit Retiring
+and notices, and assign Timed and Flat to separate invented sellers.
+Keep the same 14 kWh day for both. In the second edition keep Timed’s
+40¢ midday rate and raise Flat’s daily charge from $1 to $1.20.
+Recompute both source hashes from their respective rates, regenerate
+keys with `keyInput`, rebuild each network, and open it at the reset
+instant. In all four homes the appliance shift changed from Timed
+($4 against $5.20) to Flat ($5.40 against $6.40). This checks a
+daily choice. The separate worker recovery test uses the original
+unchanged Flat charge. No real customer bill or review time follows
+from these examples.
+
+## Does the later download change a pick?
+
+**2 January 2027 UTC · `ef768eb` · private.** Rebuilt `033e5413`
+with the committed assessment from the 04:30:43.815 UTC capture
+and checked the whole store, build, ledgers, processing report,
+coverage, losses, and completion against the initial build. Identical.
+Retained `.enket/p13e8/quiet/` outside preview selection. Its
+`evidence.json` records the inputs, clocks, and rules. The private
+`network-counts.csv` (SHA-256 starts `ec2fd9e6`) splits the strict study
+by network, offer class, and home. Count each revision once per
+matching supply. Include 2,851,730 feed matches and 2,506 supplementary
+matches. No losses. The starting edition differences above affect
+11 cases with both systems, 522 solar only, 2,177 neither, and none
+with a battery alone. See `leaders.json` for the exact before and after
+sets, including ties. A new review can change a pick even when the
+price data stays the same.
+
+The **website** comparison used the [06:00 UTC procedure](remaining.md#reproducing-the-comparison)
+and `.enket/remaining/split/`. Expanded every group by postcode,
+network, home, and circuit answer. All 23,872 combinations appeared
+once. Every prior annual amount and annual, summer, and winter pick
+matched. The [141 additional IDs](remaining.md#what-if-no-feed-in-tariff-is-listed)
+gained exactly the recorded solar comparisons. The opening setting
+is No. Each pair below counts annual estimates and usage-only results
+on supplies, including repeated offers across postcodes.
+
+| Home | No separate circuit | Separate circuit |
+| --- | ---: | ---: |
+| Both systems | 460,720 / 88,046 | 594,205 / 106,889 |
+| Battery only | 442,478 / 81,533 | 575,079 / 102,539 |
+| Solar only | 439,207 / 88,046 | 586,861 / 106,889 |
+| Neither | 439,196 / 81,533 | 574,295 / 102,539 |
+
+Keep `.enket/p13e8/split/` for the grouping and exact picks. The older
+full-calendar helper returned unknown export income where the website
+uses zero. Repeated the 365-day calculation using the same current
+listed-year assumption with all dates dispatched. All 808 representative
+seasonal charge and annual checks agreed. This checks date sampling,
+not the retailer’s actual export entitlement or an independent reading
+of all prices.
+
+The private distribution inventory `.enket/p13e8/holds.ndjson`
+(SHA-256 starts `5168c6f1`) ties 2,224 locations, 2,984 supplies,
+10,838 feed revisions, and 20 manual identities to this snapshot and
+the 18 verified network files. Included every shared postcode. The
+largest network file was 2,815,246 bytes. All material remains private.
+The actual attribution identifies the exercise, Energy Made Easy,
+Victorian Energy Compare, and manual schedules. It does not settle
+the [source-specific questions](../../review/release-readiness.md#independence-and-reuse).
+
+### What still needs a person?
+
+The owner chose [agent investigation](../../review/README.md#ask-an-agent-to-investigate).
+This quiet pass checked one extra fee flag against the previous
+GreenPower decision. No new household policy decision was needed for
+that flag. No timed human review took place. Engineering and replay
+time cannot supply that measurement.
+
+Rechecked seven exact Sumo and ENGIE references at 5024, 2000, 2113,
+and 2321. The plan and reference amounts agreed, including the two
+$898.88 GreenPower estimates. In Chromium at desktop and phone widths,
+checked Tango, ENGIE, Sumo, Flipped, and OVO, with offline circuit edits
+and 320 px reflow. Updated the private walkthrough for the current
+address privacy rule and Unpriced tab. OVO704478MRE25@EME at 2113
+showed 3¢/kWh but withheld the total because its circuit price was
+missing. The ten local submissions took 1,305–2,985 ms from final
+submission to settled picks. This was a local spot check. No device
+or hosting performance guarantee.
+
+Advanced the comparison starting point on the isolated copy after
+checking the running ID. Verified the archived previous selector.
+Removed disposable builds and rechecked all 23 input and 23 output
+hashes, both snapshots, and their network files from retained copies.
+The 316 built website cases and worker parity passed, including offline
+edits, failed updates, retries, privacy, and rollback. Real distribution,
+backup staffing, and timed human effort remain unverified.

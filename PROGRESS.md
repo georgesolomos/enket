@@ -4,33 +4,42 @@
 
 ## Checkpoint
 
-From `e6a11bc`. The owner wants automatic switching after successful
-checks, separate test runs, a short terminal report, and a check-in
-on major decisions. See the [procedure](audit/market/processing.md#how-enket-picks-up-new-plans)
-and [5024 evidence](audit/market/refresh.md#can-a-5024-household-see-the-reviewed-estimate).
-The private site still serves fit-jan02. No real selectors changed.
-Preserve the unrelated HowItWorks.svelte edit.
+From `ef768eb`. The owner chose automatic switching after successful
+checks, separate research runs, a short terminal report, and
+[agent investigation](review/README.md#ask-an-agent-to-investigate).
+Check major decisions with the owner in plain language. The owner
+[accepted the practice test](DECISIONS.md#catalogue-maintenance) for
+now. Revisit at the next real price change.
 
-The TypeScript assessment records inputs, generation, rules, results,
-and lost prices. The terminal report distinguishes the running preview,
-the intended one, the latest assessment, and the starting comparison.
-Two private rebuilds matched fit-jan02. A later quiet collection
-switched successfully on a copy. No real reset or timed human review.
-Focused tests, check:coverage (2,323 tests), and test:browser passed.
-The new leader comparison ran separately on retained ledgers.
+[Operator checks](audit/market/refresh.md#can-a-5024-household-see-the-reviewed-estimate)
+restored both Lumo Basic estimates and the meter warning on a copy.
+The later quiet download reproduced `033e5413` with no lost prices.
+The older comparison starting point explains 2,710 different strict
+winners. No change against fit-jan02. All 23,872 website cases retained
+prior prices and picks. See [results](audit/market/refresh.md#does-the-later-download-change-a-pick).
+Preserved the real preview, selectors, and unrelated HowItWorks.svelte edit.
+
+Passed focused checks, check:coverage (2,323 tests), worker parity,
+316 site tests, private browser checks, seven bill references, 808
+full-calendar checks, and replay hashes after scratch cleanup.
+No new live collection, human timing, public permissions, or deployment.
+No showcase suite or physical device run. Sampling parity alone cannot
+certify every retailer price. P13e.8 remains open.
 
 ## Next steps
 
 > Continue [P13e.8](ROADMAP.md#p13e8-catalogue-maintenance-and-final-acceptance).
-> Help households trust the same shortlist after a price change. First
-> check the website circuit replay in .enket/scratch/p13e8/split against
-> .enket/remaining/split. Preserve .enket/remaining/baseline.json,
-> .enket/catalogues/8dc38cc5/ store and ledger, fit-jan02, both selectors,
-> .enket/market-jan01, .enket/market-automatic-1798777839727,
+> Help a household trust its shortlist after the next update. First
+> run `mise exec -- node audit/market/operator.ts status`. Reconcile
+> the report with audit/market/refresh.md and .enket/p13e8/quiet/,
+> split/, network-counts.csv, and holds.ndjson. Follow
+> audit/market/processing.md on copies. Preserve .enket/remaining/baseline.json,
+> .enket/remaining/split/, .enket/catalogues/8dc38cc5/ and fit-jan02/,
+> both selectors, .enket/market-jan01, .enket/market-automatic-1798777839727,
 > .enket/owner-plans.json, and .enket/nation/confirmed.json.
-> Follow audit/market/processing.md on copies. Verify routine recovery,
-> retention, price checks, all four homes on every supply, privacy,
-> performance, and rights. Report unmet criteria, including human
-> minutes and the substantial real price change. Check major decisions
-> with the owner in plain language. Verify and commit milestones locally.
-> Stop before P13f, hosting, activation, or push.
+> Audit remaining independent price, offer lifecycle, supplementary
+> source, and reuse evidence against each exit criterion. Investigate
+> exceptions before escalating a decision. Record human effort only
+> when observed and confirm collection cover. Revisit the practice
+> test at the next actual price change. Verify and commit milestones
+> locally. Report blockers. Stop before P13f, hosting, activation, or push.

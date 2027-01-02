@@ -517,10 +517,15 @@ if scheduling follows. Report the earliest listed end for planning.
 | Offer end, credit dates, withdrawal, or regulatory limit | Apply the actual boundary to that revision or benefit. Recheck the exact terms on refresh. |
 | Time limit on a signed permission or individual correction | Respect its explicit scope and dates. |
 
-**Price reset · 1 January 2027.** At [P13e.8](ROADMAP.md#p13e8-catalogue-maintenance-and-final-acceptance)
-show real capture changes, the multi-retailer rehearsal, and human review
-effort separately. A real substantial price change remains required until
-the owner explicitly accepts replacement evidence.
+**Price reset · 2 January 2027.** The owner accepted the
+[two-retailer practice test](audit/market/refresh.md#two-retailer-practice-test)
+for now. The earlier requirement for substantial real repricing guarded
+against missing new terms and underestimating review effort. The practice
+test changed the cheaper plan for all four homes, while two real
+downloads checked unchanged prices. This lets private acceptance proceed
+without waiting for the market. Revisit at the next real price change.
+Report actual changes, scheduled ends, and timed human work separately.
+The practice test cannot measure the work of checking new terms.
 
 ### Showing alternatives without a price
 
