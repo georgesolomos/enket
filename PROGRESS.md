@@ -1,20 +1,25 @@
 # Enket · current work
 
-**2 January 2027 UTC · P13e.7 privacy wording · Private comparison only**
+**2 January 2027 UTC · P13e.7 retailer dialog · Private comparison only**
 
 ## Checkpoint
 
-From `07ff38b`. [How Enket works](site/ui/HowItWorks.svelte) explains
-local comparison, automatic storage, and the project’s open-source purpose.
-On a shared browser, Forget this home clears the record. Following an
-Energy Made Easy link shares the postcode and plan ID with that site.
-No storage, request, calculation, or catalogue changes.
+From `a6c3925`. A household can search [Retailers](site/ui/Retailers.svelte)
+without losing its place when no names match. One focus outline marks
+the field. Plan counts align separately from the names. Show all retailers
+restores excluded brands. A hidden retailer can change the shortlist.
+No change to prices, eligibility, storage, or preview.
 
-Checked the copy against storage and request behaviour. The first phone
-run exposed a line break in the revenue sentence. Updated the wording
-check to ignore wrapping. All four focused phone cases, site build,
-and release checks passed. Skipped broader suites and private replays
-per owner preference. Preserve concurrent retailer component and test edits.
+Verified in isolation on `07ff38b` alongside separate guide edits.
+Both Svelte checks, builds, release checks, check:coverage (2,320 tests
+and four probes), 316 site cases, and 488 showcase cases passed with
+one phone skip. The [retailer test](test/site/retailers.spec.ts) covers
+focus on opening and stable search position through an empty result.
+Checked 27 fictional retailers at 1,280, 390, and 320 px, including
+keyboard scrolling, focus return, and accessibility. The
+[private walkthrough](audit/market/experience.md#local-review) passed
+22 cases per width, unsupported 0872, and retry. No engine changes,
+so skipped worker parity. Preserve concurrent guide edits.
 
 ## Next steps
 

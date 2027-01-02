@@ -34,23 +34,58 @@
     aria-label="Retailers"
   >
     <form method="dialog">
-      <h2>Retailers</h2>
-      <label>Search retailers<input type="search" bind:value={search} /></label>
-      <p role="status">{total} hidden · {matches.length} found</p>
-      <div class="brands">
+      <header>
+        <h2>Retailers</h2>
+        <span>{total} hidden</span>
+      </header>
+      <div class="search">
+        <svg
+          viewBox="0 0 24 24"
+          width="19"
+          height="19"
+          stroke="currentColor"
+          fill="none"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" />
+        </svg>
+        <input
+          class="entry-input"
+          type="search"
+          aria-label="Search retailers"
+          placeholder="Search retailers"
+          bind:value={search}
+        />
+      </div>
+      <div class="columns">
+        <p role="status">
+          {matches.length}
+          {matches.length === 1 ? 'retailer' : 'retailers'}
+          <span class="visually-hidden"> · {total} hidden</span>
+        </p>
+        <span>Plans</span>
+      </div>
+      <div class="brands" style:--rows={Math.min(options.length, 8)}>
         {#each matches as item (item.id)}
           <label>
             <input
               type="checkbox"
+              aria-label={item.name + ' (' + item.count + ')'}
               checked={!hidden.includes(item.id)}
               onchange={() => toggle(item.id)}
             />
-            {item.name} ({item.count})
+            {item.name}
+            <span>{item.count}</span>
           </label>
+        {:else}
+          <p>No retailers found</p>
         {/each}
       </div>
-      <button type="button" onclick={() => (hidden = [])}>Show all retailers</button>
-      <button type="submit">Done</button>
+      <footer>
+        <button type="button" onclick={() => (hidden = [])}>Show all retailers</button>
+        <button type="submit">Done</button>
+      </footer>
     </form>
   </dialog>
 {/if}
@@ -62,37 +97,112 @@
     border-radius: var(--radius);
     background: var(--surface);
     color: var(--ink);
-    width: min(25rem, 92vw);
-    padding: 1rem;
+    width: min(26rem, 92vw);
+    padding: 0;
+    box-shadow: 0 1rem 3rem #102d3926;
   }
   dialog::backdrop {
     background: #102d3970;
   }
-  .brands {
-    max-height: 45dvh;
-    overflow: auto;
-    margin-block: 0.5rem;
+  form {
+    --inset: clamp(1rem, 4vw, 1.5rem);
+    padding: 1.25rem var(--inset) 0.875rem;
   }
-  label,
-  button {
-    min-height: 44px;
+  header,
+  .columns,
+  footer {
     display: flex;
     align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
     gap: 0.5rem;
-    overflow-wrap: anywhere;
   }
-  input[type='search'] {
-    width: 100%;
-    min-width: 0;
-    min-height: 44px;
+  h2 {
+    font-size: 1.375rem;
+    font-weight: 800;
+  }
+  header span,
+  .columns,
+  label span {
+    color: var(--secondary);
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+  .search {
+    position: relative;
+    margin-block: 1rem;
+    color: var(--secondary);
+  }
+  svg {
+    position: absolute;
+    top: 50%;
+    left: 0.875rem;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+  .search input {
+    appearance: none;
+    padding-left: 2.5rem;
+  }
+  .search input:focus-visible {
+    border-color: var(--green);
+    outline: 2px solid var(--green);
+    outline-offset: -2px;
+    box-shadow: 0 0 0 3px var(--tint);
+  }
+  .columns {
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--rule);
+  }
+  .brands {
+    height: min(calc(var(--rows) * 2.875rem), 45dvh);
+    overflow: auto;
+    overscroll-behavior: contain;
+    margin-inline: -0.5rem;
+  }
+  .brands p {
+    padding: 0.75rem;
+    text-align: center;
+    color: var(--secondary);
+  }
+  label {
+    min-height: 2.875rem;
+    padding: 0.375rem 0.5rem;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 0.75rem;
+    font-weight: 600;
+    border-radius: var(--field-radius);
+  }
+  label:hover,
+  label:focus-within {
+    background: var(--tint);
+  }
+  .brands label:has(input:focus-visible) {
+    outline: 2px solid var(--green);
+    outline-offset: -2px;
+    box-shadow: none;
+  }
+  .brands input:focus-visible {
+    outline: none;
+    box-shadow: none;
   }
   input[type='checkbox'] {
-    width: 1.2rem;
-    height: 1.2rem;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin: 0;
     accent-color: var(--green);
+    cursor: pointer;
+  }
+  footer {
+    border-top: 1px solid var(--rule);
+    padding-top: 0.875rem;
   }
   button {
+    min-height: 44px;
     display: inline-flex;
+    align-items: center;
     padding: 0.4rem 0.75rem;
     border: 1px solid var(--rule);
     border-radius: 1.5rem;
@@ -100,8 +210,24 @@
     font-weight: 750;
     font-size: 0.875rem;
     justify-content: center;
+    overflow-wrap: anywhere;
   }
   button:hover {
     background: var(--tint);
+  }
+  footer button {
+    border: 0;
+    font-size: 0.9375rem;
+  }
+  footer button[type='button'] {
+    margin-left: -0.75rem;
+  }
+  footer button[type='submit'] {
+    padding-inline: 1.5rem;
+    background: var(--green);
+    color: var(--surface);
+  }
+  footer button[type='submit']:hover {
+    background: var(--ink);
   }
 </style>
