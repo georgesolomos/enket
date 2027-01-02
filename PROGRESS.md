@@ -3,6 +3,20 @@
 **2 January 2027 UTC · [P13e.4](audit/market/subscriptions.md) passed
 locally. [P13e.5](#next-steps) is next. The comparison stays private.**
 
+## Fixed membership with published rates
+
+**2 January 2027 UTC · planned from 8405c4a.** Added a
+[P13e.5](ROADMAP.md#p13e5-remaining-national-pricing-coverage) check
+for when cheaper usage covers a recurring fee. The January capture
+has no Energy Locals Online Member or Local Member revision. Keep
+historical bill evidence separate from switching offers.
+
+Checked the fee reader, annual charges, sign-up rules, and roadmap
+links. Replayed 5024 and 2113 on bc172b7c with both systems and
+general supply to explore separating unpriced offers. No decision
+on tabs. Documentation only. No application suites, catalogue
+changes, or outstanding edits.
+
 ## Exceeding the subscription allowance
 
 **From af506f6.** At 5024 with 10 kW solar and 32 kWh usable,
@@ -1597,7 +1611,9 @@ Local verification grants no authority to publish.
 >
 > Verify ordinary switching and restrictions first. Work through
 > [remaining terms](audit/market/counts.md#outstanding-terms), including
-> Ausgrid ENGIE GreenPower, demand, expiry, and recurring discounts.
+> fixed memberships with published rates, Ausgrid ENGIE GreenPower,
+> demand, expiry, and recurring discounts. Test membership break-even
+> and distinguish existing bills from offers open to new customers.
 > Compare first-year and ongoing costs, trace every revision by supply
 > and home, preserve held and partial outcomes, and reconcile annual
 > and seasonal picks, gains, losses, both circuit choices, exact bill

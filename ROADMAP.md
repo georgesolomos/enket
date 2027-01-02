@@ -227,6 +227,25 @@ tiers, conflicting free hours and caps, additional fees, and recurring
 discounts. Confirm supply boundaries, clocks, and generation before
 assigning a city. Separate one-off credits from ongoing costs.
 
+**Does cheaper usage cover a fixed membership fee?** Check offers
+with published usage rates for compulsory monthly or annual fees,
+including charges described outside the membership field. Use
+[Energy Locals](https://energylocals.com.au/help/what-is-the-membership-fee/)
+as a historical example. Verify the exact revision, network, dates,
+GST, billing period, and whether supply already includes the fee.
+Keep a fee paid with the plan separate from a membership required
+before joining. Distinguish both from [included energy and wholesale
+access](audit/market/subscriptions.md).
+
+Test the [fee reader](src/ingest/conditions.ts) and
+[annual calculation](src/national/recurring.ts) against independent
+bills. Count the fee once. Compare identical usage below, at, and
+above break-even, including the end of a fee waiver. Test missing
+and conflicting terms. Withhold affected totals and savings. Check
+an existing customer's exact bill separately from offers open to
+switchers. Never transfer an old fee to a replacement plan or infer
+availability from a historical bill.
+
 For the [Ausgrid ENGIE offers](#compare-similar-engie-offers), verify
 whether 100% GreenPower is compulsory for each revision. Reconcile the
 $1/week tier with the 14.28¢/day description. Test the
