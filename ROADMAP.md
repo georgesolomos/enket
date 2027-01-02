@@ -73,7 +73,7 @@ At each milestone [check size and speed](TESTING.md#whole-market-comparison).
 Investigate regressions early. Keep hosted budgets and device acceptance
 in P13f.
 
-Check [formats](ARCHITECTURE.md#scheduled-regional-terms-and-household-rates)
+Check [formats](review/editions.md#catalogue-compatibility)
 when extending terms or rules. Track
 [sources and credits](review/release-readiness.md#independence-and-reuse)
 as the catalogue changes, including supplementary tariffs, demand and
@@ -367,7 +367,7 @@ separate even when annual estimates tie.
 
 ###### Catalogue wording and access
 
-Replace the [blanket catalogue labels](ARCHITECTURE.md#catalogue-wording)
+Replace the [blanket catalogue labels](site/README.md#catalogue-wording)
 and the fixed coverage value in the snapshot and comparison. Distinguish
 which offers are listed, which can be priced, and who can switch. Keep
 fictional and private labels. Show wholesale exclusions, WA and NT limits,
@@ -471,7 +471,7 @@ reset cover only part of this evidence.
   Report the opening circuit answer and separate-circuit results
   alongside the combined private study. Recheck opt-ins and bill references.
   Check shared, remote, embedded, and neighbouring supplies. Preserve the
-  [distinct study populations](ARCHITECTURE.md#regional-evidence).
+  [distinct study populations](audit/README.md#choose-the-right-comparison).
 - Verify dense files, performance, privacy, offline edits, missed updates,
   rejection, retry, and rollback without reviving withdrawals. Confirm
   who handles [collection failures](review/editions.md#when-collection-fails).
@@ -553,7 +553,7 @@ coverage reporting remain open in P13e.7.
 
 ## Completed work
 
-Historical checks protect the reasoning behind a decision. Old products, quotes, prices and local counts have no privileged place in national acceptance. Keep [study populations](ARCHITECTURE.md#regional-evidence), independent billing, dispatch and private file replay available for investigation.
+Historical checks protect the reasoning behind a decision. Old products, quotes, prices and local counts have no privileged place in national acceptance. Keep [study populations](audit/README.md#choose-the-right-comparison), independent billing, dispatch and private file replay available for investigation.
 
 ### P13a–d. Local evidence
 
@@ -679,7 +679,7 @@ Retain the [two $50 decisions](DECISIONS.md#approximate-yearly-costs). Match dat
 
 **Completed locally.** The [integrated streams](audit/findings.md#combined-verification) and [private acceptance](audit/national/private.md#private-acceptance) establish the starting point for P13. The briefs below preserve the original acceptance cases and stopping points. See [P13d](#p13d-prove-the-experience-with-real-choices) for local journey acceptance.
 
-**Which plan would I choose for summer, winter, or the whole year?** Follow the [Eucalyptus design](design/README.md). Review the comparison with the owner in Storybook, using the existing controls and the [prototype](design/prototype.md#try-the-historical-prototype) for reference. Get feedback on changes before implementing them. Reuse the reviewed components in a single accessible static site powered by the [national worker](ARCHITECTURE.md#national-household-contract). Keep prototype code, synthetic catalogues, and development tools out of production.
+**Which plan would I choose for summer, winter, or the whole year?** Follow the [Eucalyptus design](design/README.md). Review the comparison with the owner in Storybook, using the existing controls and the [prototype](design/prototype.md#try-the-historical-prototype) for reference. Get feedback on changes before implementing them. Reuse the reviewed components in a single accessible static site powered by the [national worker](ARCHITECTURE.md#how-the-comparison-stays-fair). Keep prototype code, synthetic catalogues, and development tools out of production.
 
 **Integration baseline.** The website’s [Vite scripts](package.json) and [Storybook builder](showcase/config/main.ts) share [one Svelte registration](vite.config.ts). Preserve the development server’s file restrictions and verify both live and static stories when changing this setup. Bundle the national module worker with Vite and retain the independent [esbuild checks](test/helpers/bundle.ts). Verify the shipped site and worker exclude review data and Storybook.
 

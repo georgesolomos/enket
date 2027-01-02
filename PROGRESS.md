@@ -16,6 +16,9 @@ Earlier checks covered 43 focused tests, five revisions, 101 sale settings,
 on desktop and emulated phone. No physical phone, national sweep, fresh
 collection, rebuild, or full suites. No pending implementation edits.
 
+Documentation review from `eb16c08` checked local links, the zero-export
+example, and the paths below. No application changes or new private replays.
+
 ## Next steps
 
 > Complete [P13e.7](ROADMAP.md#p13e7-comparison-clarity-and-usability).
@@ -23,7 +26,8 @@ collection, rebuild, or full suites. No pending implementation edits.
 > First replay 5024 and 2113 with 10 kW solar and 32 kWh usable.
 > Reconcile circuit, access, and price in src/national/access.ts,
 > site/ComparisonView.svelte, and audit/market/coverage.mjs. Use
-> .enket/remaining/baseline.json, the 8dc38cc5 store and ledger,
+> .enket/remaining/baseline.json, the store and ledger in
+> .enket/catalogues/8dc38cc5/,
 > .enket/remaining/split/, .enket/market-jan01, .enket/owner-plans.json,
 > and .enket/nation/confirmed.json. Preserve selectors and the preview.
 >

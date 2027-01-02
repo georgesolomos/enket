@@ -79,6 +79,11 @@ selection separate from the expanded replay. Use the
 [Adelaide](sapn/coverage.md) has 13 window revisions among 71 captures. The
 [four-offer pilot](sapn/pilot.md) uses different equipment.
 
+In the [Adelaide fixtures](../test/fixtures/archived.ts), keep discovery
+matches in `datedInputs` and preserve the original recurring selection
+for the [historical join](sapn/historical.ts). Extend `studyDatedInputs`
+separately. Exclude `studySubscriptionInputs` from worked example counts.
+
 ## Trace an older decision
 
 Read source line numbers at the revision under review. The

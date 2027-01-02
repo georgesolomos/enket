@@ -343,7 +343,7 @@ See [mainOffer](site/offers.ts) for the priority and the [zero-export case](test
 
 **Cap displayed figures at two decimal places.** The owner wants shorter labels. Earlier details showed every digit to help match a bill. Keep that precision in editable fields, source prices, and calculations. Two displayed rates can now look alike while their annual estimates differ. The [rate labels](design/eucalyptus.md#price-bands) distinguish a tiny positive credit from zero and an unknown credit.
 
-**Use one development catalogue.** There are no live plans to migrate. Rebuild examples in [one format](ARCHITECTURE.md#scheduled-regional-terms-and-household-rates), preserving independent checks and the historical research. Changes to projected terms require their own review.
+**Use one development catalogue.** There are no live plans to migrate. Rebuild examples in [one format](review/editions.md#catalogue-compatibility), preserving independent checks and the historical research. Changes to projected terms require their own review.
 
 **Give every plan the same charging rule.** Use the same hourly generation and household needs on all plans. Balanced and Maximise earnings use the cheapest supported refill opportunities with room before the evening, after household demand, solar, shared limits and losses. Set and forget skips paid charging. Keep the [worked comparison](design/tariff-schedules.md) separate from forecasts of any household’s bill.
 
@@ -589,7 +589,7 @@ The wider trial flagged 1,450 Node test registrations. The companion could not l
 
 ## Regional sample compatibility
 
-**Current path.** Use [`regional-8`](ARCHITECTURE.md#national-household-contract) for new comparisons. Trust reviewed membership and routing. In the [historical 2250 case](src/home/regions.test.ts) a household must see Endeavour even when only Ausgrid has examples. A worker can verify structure, scope, dates and file integrity. It cannot prove all neighbours were included or a rate was transcribed correctly. Check exact projections and candidate sets against original evidence. A supplied manifest and recomputed digest cannot authorise a tariff.
+**Current path.** Use [`regional-8`](review/editions.md#catalogue-compatibility) for new comparisons. Trust reviewed membership and routing. In the [historical 2250 case](src/home/regions.test.ts) a household must see Endeavour even when only Ausgrid has examples. A worker can verify structure, scope, dates and file integrity. It cannot prove all neighbours were included or a rate was transcribed correctly. Check exact projections and candidate sets against original evidence. A supplied manifest and recomputed digest cannot authorise a tariff.
 
 **Superseded regional formats.** Only matching loaders and files can work together. Reject mixed generations and incompatible replacements. Keep the last compatible pair and its own age on failure.
 

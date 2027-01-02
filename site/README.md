@@ -33,7 +33,14 @@ immediately. The page waits 150 ms after the last movement before
 requesting new estimates. Choosing a preset skips that wait.
 Opening plan details can request a second battery routine offline.
 Both tabs use the same results, filters, and [local search](ui/lookup.ts).
-See [visit and cancellation rules](../ARCHITECTURE.md#website-visits).
+
+The [session](session.ts) accepts only the pending message ID. Keep one
+decision instant, supply, and set of version keys across the annual,
+seasonal, routine, and shortlist requests. A newer edit supersedes the
+whole sequence. Reverting to the last successful settings clears a failed
+edit offline. **Try again** refreshes and applies the draft. Opening a new
+bookmark cancels pending work and clears saved choices. See
+[website visits](../ARCHITECTURE.md#website-visits).
 
 Read [How Enket works](ui/HowItWorks.svelte) offline from the first
 visit or results. [Return to the comparison](../design/comparison.md#how-enket-works)
@@ -72,3 +79,20 @@ descriptions and scenarios in [showcase/](../showcase/).
 Check the [design](../design/README.md) in Storybook, then repeat the
 [household journeys](../test/browser.md) on the built site. Only the
 latter exercises the production worker through App.
+
+## Catalogue wording
+
+[Static HTML](catalogue.js) sets the label. The normal build, Storybook,
+and unknown markers use fictional wording. The loopback server sets
+`data-catalogue="private"` for **Real plans for local use**. Only
+`data-catalogue="beta"` selects **Enket beta · Selected plans only**.
+[Details](ui/CatalogueNotice.svelte) say **Partial coverage**.
+The [built test](../test/site/catalogue-copy.spec.ts) uses fictional files.
+A label cannot select files or authorise publication.
+
+Keep catalogue identity, inventory coverage, price support, and access
+separate. [P13e.7](../ROADMAP.md#p13e7-comparison-clarity-and-usability)
+covers the fixed `partial` value. Trace it from the [candidate](../src/ingest/candidate.ts)
+through the edition, snapshot, [loader](../src/static.ts), and comparison.
+Distinguish unsupported areas from failed downloads. Check the exact
+[release wording](../review/release-readiness.md#household-acceptance).

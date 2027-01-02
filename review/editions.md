@@ -227,3 +227,25 @@ mise exec -- node audit/market/coverage.mjs market-jan01 "$root" "$snapshot" \
 Check the number of files against the manifest before changing captures.
 Reconcile every location. Preserve the original files and earlier
 ledger. A generated projection hash cannot authorise a release.
+
+## Catalogue compatibility
+
+The [reader](../src/national/regions.ts) requires both `regional-8` and
+`household-4`. Change the relevant identifier if a previous catalogue
+or reader could silently give a different household answer. Keep one
+current development format. Recompile from source, reconcile all four
+homes, and test rejection and recovery with the last compatible pair.
+Never relabel a store. Every changed projection needs its own review.
+
+- Household-2 lacked sign-up restrictions and could rank a members-only
+  offer. Recheck [access evidence](../audit/market/eligibility.md).
+- Household-3 spread charge across hours. Household-4 uses it in time
+  order and checks three hourly imports separately. This can change a
+  purchase price or reward. Keep exact bill identities stable.
+
+The [historical replay](../audit/national/editions.mjs) substitutes older
+headers on an in-memory copy solely to reproduce frozen identifiers.
+Preserve independent expectations. Historical `reviewAfter` and `expiresAt`
+values record commitments. They do not expire comparisons or prevent
+activation. [Source age](../DECISIONS.md#catalogue-maintenance), offer
+availability, and the signed transition window have distinct purposes.

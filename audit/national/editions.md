@@ -1,6 +1,6 @@
 # P11h · Repeatable catalogue updates
 
-**Historical identifiers.** The [development format](../../ARCHITECTURE.md#scheduled-regional-terms-and-household-rates) has changed. Use the [current reset identifiers](../../review/editions.md#national-edition-pass) for reproduction. The [private inventory check](editions.mjs) also verifies the original snapshot hashes by substituting the historical headers on a separate copy in memory. This grants no approval.
+**Historical identifiers.** The [development format](../../review/editions.md#catalogue-compatibility) has changed. Use the [current reset identifiers](../../review/editions.md#national-edition-pass) for reproduction. The [private inventory check](editions.mjs) also verifies the original snapshot hashes by substituting the historical headers on a separate copy in memory. This grants no approval.
 
 ## Baseline and price reset
 

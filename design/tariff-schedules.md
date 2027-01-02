@@ -60,7 +60,7 @@ Use GST-inclusive prices. A flat rate needs no period rows. A shared
 allowance resets when its period starts. The house draws on it first.
 Never infer an excess rate or permission to sell stored energy.
 
-[Reviewed schedules](../ARCHITECTURE.md#scheduled-regional-terms-and-household-rates)
+[Reviewed schedules](../review/editions.md#catalogue-compatibility)
 can use seasons and fixed AEST. The
 [bill editor](../site/ui/HouseholdRateEditor.svelte)
 uses local hours for every day, weekdays, or weekends. It accepts neither
