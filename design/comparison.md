@@ -98,6 +98,15 @@ The number of yearly estimates can be smaller than the number of
 matches. Preserve exact bill lookup and existing stars across edits.
 A restricted plan cannot win even on a one-plan shortlist.
 
+### Battery credits and control
+
+Use **Battery credits** to compare stored solar included in a priced
+routine with excluded daily rewards, premiums, and events. Keep
+**Retailer control** separate from **Virtual power plant** when
+control terms are indicated. An unstated condition cannot guarantee
+exclusive control. [What to check](../audit/market/incentives.md)
+distinguishes sign-up consent from connecting an inverter.
+
 ### When the offer ends
 
 Open [plan details](../site/ui/PlanDetails.svelte) or the shortlist

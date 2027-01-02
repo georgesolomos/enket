@@ -2,7 +2,7 @@ import type { Day, Row, Season } from '../model.ts'
 import { energy } from '../format.ts'
 import { priceTracks } from './clock.ts'
 import { chargingSteps } from './charging.ts'
-import { lineAmount, participation, type DetailHome } from './details.ts'
+import { lineAmount, participation, storedCreditNote, type DetailHome } from './details.ts'
 import { cents, describePrice, type PriceBand } from './prices.ts'
 import { shortlistCost } from './shortlist.ts'
 
@@ -117,6 +117,19 @@ function sellRates(bands: PriceBand[], varies: boolean) {
   return lines.join('\n')
 }
 
+// Preserve the distinction between an assumed sale, an excluded credit,
+// and an unpriced offer. The presence of a timer cannot grant access.
+function batteryBenefits(row: Row) {
+  const notes = row.checks.filter((check) =>
+    /^(Excluded (?:\$|event credits|\d+¢)|Assumes self-scheduled exports |Direct solar and stored solar share )/.test(
+      check,
+    ),
+  )
+  const stored = storedCreditNote(row)
+  if (stored) notes.unshift(stored)
+  return notes.join('\n')
+}
+
 /** Compare listed rates independently of the chosen charging routine. */
 export function featureLines(rows: Row[], home: Home, prices: (row: Row) => PriceBand[]): Line[] {
   const offers = rows.map((row) => {
@@ -128,6 +141,8 @@ export function featureLines(rows: Row[], home: Home, prices: (row: Row) => Pric
       sell: sellRates(bands, home.battery && !!schedule?.stored?.periods.length),
       reward: reward ? cents(reward.noEveningImportsAUD) + ' per qualifying day' : 'Not listed',
       vpp: participation(row.facts.vpp),
+      control: participation(row.facts.retailerControl),
+      benefits: batteryBenefits(row),
     }
   })
   function line(label: string, field: keyof (typeof offers)[number]) {
@@ -137,7 +152,16 @@ export function featureLines(rows: Row[], home: Home, prices: (row: Row) => Pric
   if (home.solar) lines.push(line('Sell', 'sell'))
   if (rows.some((r) => r.facts.kind === 'recurring' && r.facts.reward))
     lines.push(line('Evening reward', 'reward'))
-  if (home.battery) lines.push(line('Virtual power plant', 'vpp'))
+  if (home.battery) {
+    lines.push(line('Virtual power plant', 'vpp'))
+    if (rows.some((row) => row.facts.retailerControl !== 'not-indicated'))
+      lines.push(line('Retailer control', 'control'))
+    if (offers.some((offer) => offer.benefits))
+      lines.push({
+        label: 'Battery credits',
+        values: offers.map((offer) => offer.benefits || 'Check plan details'),
+      })
+  }
   return lines
 }
 

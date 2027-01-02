@@ -134,9 +134,23 @@ function rateDates(row: Row, home: DetailHome) {
   return notes.length ? notes.join(' ') + ' Check what applies afterwards.' : undefined
 }
 
+export function storedCreditNote(row: Row) {
+  if (
+    row.annualAUD.status !== 'indicative' ||
+    row.facts.kind !== 'recurring' ||
+    !row.facts.schedule?.stored?.periods.length
+  )
+    return
+  return [row.summer, row.winter].some((day) => Number(day?.storedSolarKWh) > 0)
+    ? 'Includes credit for selling stored solar. Confirm permission to export.'
+    : 'No stored solar sold in this estimate.'
+}
+
 /** Keep actual deadlines visible while grouping model inputs in one disclosure. */
 export function detailNotes(row: Row, home: DetailHome) {
   const { terms, assumptions } = planConditions(row.facts, row.checks)
+  const stored = home.battery && storedCreditNote(row)
+  if (stored) assumptions.push(stored)
   const dates = rateDates(row, home)
   if (dates) {
     terms.unshift(dates)

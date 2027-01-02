@@ -1,30 +1,50 @@
 # Enket · current work
 
 **2 January 2027 UTC · [P13e.2](ROADMAP.md#p13e2-battery-incentives-vpps-and-zerohero)
-in progress from 2caea17. Private comparison only.**
+passed locally. [P13e.3 · Controlled loads and supply](#next-steps)
+is next. The comparison remains private.**
 
-## January battery terms
+## Can I keep control of my battery?
 
-In 5024, keep Flow Happy Hour Plus ahead of the replacement ZEROHERO
-even with the most favourable [tested credits](audit/market/incentives.md).
-GloBird distinguishes sign-up consent from inverter connection. Confirm
-which credits survive without connection and when control can start.
+**Findings from 2caea17.** At 5024 with 10 kW solar and 32 kWh usable,
+Flow Happy Hour Plus leads at $489.92 estimated annual credit. Reducing
+the export limit from 10 to 5 kW puts Battery Earner first. Check the
+actual meter fee and export agreement. Confirm any existing GloBird
+contract separately. Even with every [tested credit](audit/market/incentives.md),
+the replacement ZEROHERO would cost $137.35. Cutting reward frequency in
+half or removing just the premium puts it behind FOUR4FREE.
 
-**Implementation.** Keep the replacement offers held. Add dispatch
-warnings and a private hourly study. The 4 pm example, stored permissions,
-wire format, eligibility, and ranked prices stay unchanged. The initial
-bundle check caught the study in the worker. Type-only imports now keep
-the study outside it. The exact ledger and the catalogue fields were
-checked separately. Only the 20 replacement IDs changed control and
-credit checks. The earlier Buy tariff work adds metadata on rebuild.
+**Implementation from 858fa46.** Keep all 20 replacements held.
+Distinguish consent, connection, and control. The
+[shortlist and details](design/comparison.md#battery-credits-and-control)
+explain included sales and excluded payments. The VPP filter removes
+three Restricted offers, leaving 187 Matches and the pick unchanged.
+Recommend renaming it to mention control. No filter or preference change.
 
-**Verification.** Node 26 via mise passed the focused dispatch, study,
-and bundle cases. The first eight-zone run passed 462 cases per zone
-with seed 47 before separating the browser bundle. Replayed market-jan01
-in .enket/p132/candidate without updating the private preview. All
-10,838 feed revisions remain. All 18 network ledgers match 754d420b
-after their headers. Zero lost scopes. Full checks and interface work
-continue separately. Concurrent shortlist changes are excluded.
+**Reconciliation.** Replayed the January capture from 754d420b to
+f88605ec in .enket/p132/candidate without changing the preview. Reopened
+20 files. All 10,838 feed revisions remain. No gains, losses, or changes
+in any of the 18 network ledgers for four homes. Only the 20 replacements
+changed control or credit warnings. Earlier tariff work accounts for
+additional Buy labels. Verified sampled and full-year studies on all 20,
+all four 5024 homes with and without separate circuits, the held reference,
+opt-ins, and removal. Human review minutes unknown.
+
+**Verification.** Node 26 via mise passed worker parity and 462 cases
+per host zone with seed 47. The first coverage run caught the private
+study entering the worker. Type-only imports fixed it. Initial formatting
+also encountered unrelated edits.
+After the separate shortlist commit 26f4ea8, all 256 built-site cases
+passed. The phone Storybook check found that a stored sale note pushed
+the panel beyond 844 px. Put it under Estimate assumptions in details.
+Repeated check and coverage (2,255 tests each), both Svelte checks,
+both builds, release isolation, all 487 Storybook cases, and 52 affected
+site cases. No Svelte edits for incentives. A [site test](test/site/scheduled.test.ts)
+checks the mapping from catalogue terms through to both displays.
+Private Chromium checked the reversal, filters, and starred AGL and
+GloBird offers offline at 1434 and 390 px, with 320 px reflow.
+See [cold visits and sizes](audit/market/incentives.md#replaying-the-comparisons).
+No physical device, outstanding edits, activation, publication, or push.
 
 ## Save plans while browsing
 
@@ -1216,35 +1236,27 @@ Local verification grants no authority to publish.
 
 ## Next steps
 
-> Complete [P13e.2](ROADMAP.md#p13e2-battery-incentives-vpps-and-zerohero).
-> Help a household in 5024 decide whether to keep ZEROHERO if it manages
-> its own 32 kWh usable battery with 10 kW solar. First check the
-> [credit study](audit/market/incentives.md) and .enket/p132/candidate.
-> Finish the interface and compare with the baseline below. Recheck the
-> ordinary and restricted options with openingQuery in site/comparison.ts
-> at 13:20:18.672 UTC on 1 January 2027 against store and store-id in
-> .enket/rewards/catalogue/. Inspect its ledger, .enket/market-jan01, and the
-> [20 replacement IDs](audit/market/refresh.md#what-changed-overnight).
-> Use .enket/rewards/baseline.json and .enket/owner-plans.json. Preserve the
-> original market baseline, captures, and .enket/nation/confirmed.json.
+> Complete [P13e.3](ROADMAP.md#p13e3-controlled-loads-and-supply-charges).
+> Help a household with off-peak hot water decide whether changing plans
+> still saves money. First replay the [missing circuit fee](audit/market/counts.md#which-daily-charge-is-missing)
+> against an explicit zero and a positive fee. Inspect src/ingest/compile.ts,
+> src/ingest/controlled.ts, and src/national/recurring.ts. Use
+> .enket/p132/baseline.json with .enket/p132/candidate/store and ledger,
+> .enket/market-jan01, .enket/owner-plans.json, and
+> .enket/nation/confirmed.json. Preserve all inputs and the original
+> market baseline. Use fresh private destinations.
 >
-> Verify exact primary terms and permissions. Compare Happy Hour Plus, Battery Earner,
-> Battery Rewards, Battery Charge, SolarMax, and FOUR4FREE where available.
-> Check shared allowances, qualifying imports by hour and clock,
-> daily rewards, and export premium caps through src/ingest/compile.ts
-> and src/national/dispatch.ts. Test both sides and equality at
-> 0.03 kWh per hour. Vary reward frequency on qualifying days and
-> remove the premium separately in engine requests only. Verify a
-> reversal or explain why none occurs. Keep other plans unchanged.
-> Show included and withheld benefits in details and the shortlist.
-> Compare both tabs and the pick with No required VPP off and on.
-> Document whether the filter protects a separate choice and recommend
-> keeping, renaming, or removing it under the roadmap criteria.
+> Check current primary schedules for main, circuit, and meter fees,
+> dates, operating days, and hours. Vary circuit selection and overnight
+> allocation separately at fixed demand. Keep supported usage visible
+> where a missing term prevents a whole-home amount. Reconcile the
+> original 1,294 potential gains for homes with both systems.
 >
-> Verify all four first visits, changed picks, losses, gains, offline
-> changes, dense timings, and file sizes. Follow the
-> [required checks](TESTING.md#running-the-checks) locally and commit
-> each milestone with handover updates. Stop at P13e.2 acceptance or
-> documented evidence barriers after independent work. No new controls,
-> inherited rights, inferred consent, wholesale pricing, later phases,
-> hosting, activation, publication, or push.
+> Retain the combined ledger. Verify independent examples, separate No
+> and Yes outcomes on every supply for all four homes, unsupported
+> circuits, losses, gains, changes of pick, offline edits, file sizes,
+> and dense timings. Follow [Testing](TESTING.md#running-the-checks)
+> locally and commit each milestone with handover updates. Stop at
+> P13e.3 acceptance or documented evidence barriers after independent
+> work. No new controls, assumed free circuits, wholesale pricing,
+> later phases, activation, hosting, publication, or push.

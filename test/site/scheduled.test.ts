@@ -1,3 +1,4 @@
+import { detailNotes } from '../../site/ui/details.ts'
 import { it } from 'node:test'
 import assert from 'node:assert/strict'
 import { createStaticCatalogue } from '../../src/national/snapshot.ts'
@@ -192,4 +193,38 @@ it('keeps the third direct export rate in details when the clock shows the first
   const band = priceBands(schedule, true, date, zone).find((b) => b.track === 'sell' && b.tier)!
   assert.equal(exportLabel(band)?.compact, '12→3…')
   assert.match(describePrice(band), /first 8 kWh, then 3¢\/kWh for the next 2 kWh, then 1¢\/kWh/)
+})
+
+it('shows withheld battery credits beside the applicable rates without implying control', async () => {
+  const held = scheduled(null)
+  held.vpp = 'assumed-required'
+  held.retailerControl = 'assumed-required'
+  held.checks.push(
+    'VPP terms allow remote battery control even if you set your own timers',
+    'Excluded $1 daily reward. Check the threshold',
+    'Excluded 8¢/kWh total for the first 15 kWh',
+    'Excluded event credits. Check notices',
+  )
+  const open = scheduled('uncapped')
+  open.vpp = 'optional'
+  open.schedule!.stored = {
+    default: null,
+    periods: [{ from: '18:00', until: '21:00', price: '0.25', days: 'daily' }],
+  }
+  const files = await localEdition([open, held])
+  const catalogue = createStaticCatalogue(async (path) => files.get(path)!)
+  await catalogue.refresh('5000')
+  const { versions, assumptions } = catalogue.compare({
+    at,
+    home: { postcode: '5000', solar: true, battery: true },
+  }).result!.comparison
+  const rows = [versions[open.key]!, versions[held.key]!]
+  const lines = featureLines(rows, assumptions, (row) => listedPrices(row, assumptions))
+  const read = (label: string) => lines.find((line) => line.label === label)!.values
+  assert.deepEqual(read('Virtual power plant'), ['Optional', 'May be required'])
+  assert.deepEqual(read('Retailer control'), ['Not stated', 'May be required'])
+  assert.match(read('Battery credits')[0]!, /Includes credit for selling stored solar/)
+  assert.ok(detailNotes(rows[0]!, assumptions).assumptions.includes(read('Battery credits')[0]!))
+  assert.match(read('Battery credits')[1]!, /Excluded \$1.*\nExcluded 8¢.*\nExcluded event/)
+  assert.ok(detailNotes(rows[1]!, assumptions).terms.some((t) => t.includes('inverter details')))
 })

@@ -97,6 +97,8 @@ const estimates: Record<string, string> = {
   'referral credit excluded': 'Referral credit excluded',
 }
 const descriptions: Record<string, string> = {
+  'VPP terms allow remote battery control even if you set your own timers':
+    'GloBird asks for consent at sign-up. Connection needs inverter details. Check when GloBird can override your timers.',
   'smart meter': 'Smart meter required',
   'smart-meter': 'Smart meter required',
   'net metering': 'Net metering required',

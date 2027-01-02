@@ -127,3 +127,62 @@ inspection. Neither tab nor filter certifies self-management. A firm
 refusal would apply across comparisons, including reference checks,
 so belongs in Household settings if the owner later chooses to ask.
 No control or preference change here.
+
+## Reconciliation
+
+Compared 754d420b with f88605ec at 13:21:18.672 UTC on 1 January.
+All 13,592 projected rows retain their source and prices. Earlier Buy
+metadata appears on rebuild. Control and credit warnings changed for
+20 IDs. Each first listed supply gave the same purchases, rewards,
+and exports across 54 sampled dates and 365 individual dates for its
+private study. This checks the calculation under assumed terms.
+Every one of those offers remains held.
+
+The 18 combined network ledgers matched after the snapshot headers.
+No gains, losses, or changes to the pick for any supply or ownership
+combination. In 5024 the website requests gave these annual candidate
+counts. The circuit comparison is separate from the first visit.
+
+| Equipment | No controlled load | With controlled load |
+| --- | --- | --- |
+| Both | 131 · Happy Hour Plus | 81 · Battery Earner |
+| Battery only | 131 · Diamond Everyday | 80 · Diamond Everyday |
+| Solar only | 122 · SolarMax | 80 · Flexi Plan |
+| Neither | 130 · 1st Emerald TOU | 80 · 1st Emerald Single Rate + Controlled Load |
+
+With a separate circuit and both systems, the filter removes only
+GLO1231517MRE1@EME from 130 restricted offers. All 156 matches remain.
+The circuit fees and operating hours still need their own review.
+With no separate circuit, EV and then Seniors Card moved Matches from
+187 to 195 and 199. Clearing both restored 187. The exact ZEROHERO
+reference stayed held through all three changes.
+
+### Replaying the comparisons
+
+The [scheduled plan test](../../test/site/scheduled.test.ts) checks
+how a held credit and an included stored sale appear together. In the
+private site, star AGL Battery Rewards in Matches and ZEROHERO in
+Restricted, then compare the shortlist offline. Inspect the $1
+threshold, 10¢ total, event exclusion, and connection warning alongside
+AGL’s assumed 5 pm to 9 pm sales. Change just the grid export limit to
+5 kW and restore it to 10 kW in the full list.
+
+The largest decoded local object grew from 2,749,024 to 2,795,497
+bytes, including its wrapper. Both sets of 20 files reopened and
+matched their hashes. The separate [tariff work](../../PROGRESS.md#reviewed-tariffs-and-seasonal-estimates)
+is included in this comparison with the older baseline.
+
+Cold visits on 2113 Ausgrid, 10 kW solar and 32 kWh usable, on the
+same local Mac in Chromium 161.0.8219.4. Timed from final submission
+to settled picks in fresh contexts over loopback after the test suites.
+Both files used the final build. Battery Earner led throughout.
+
+| Viewport | 754d420b, ms | f88605ec, ms |
+| --- | --- | --- |
+| Emulated phone, 390 px | 2878, 2880, 2899 | 2890, 2894, 2894 |
+| Desktop, 1434 px | 2837, 2839, 2841 | 2844, 2847, 2851 |
+
+Median increases were 14 and 8 ms. Earlier baseline visits ranged
+from 2973 to 3045 ms during other work. The small differences here
+cannot separate catalogue effects from host variation. No hosted or
+physical device claim.
