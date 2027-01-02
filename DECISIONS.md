@@ -88,6 +88,17 @@ Avoid universal winners, scores, and predictions of actual bills.
 
 ## Approximate yearly costs
 
+**2 January 2027 UTC · Only include explicit metering charges.**
+An unspecified installation fee used to prevent an annual comparison
+except on selected Flow offers. This protected against an understated
+bill but also hid ordinary prices when a retailer supplied only a
+contact number and a zero minimum. The owner chose to omit unspecified
+metering fees across retailers. Explain the omission in plan details.
+An explicit range still needs the applicable price. Keep separate
+circuit fees and meter eligibility independent. See the
+[Brisbane comparison](audit/market/estimates.md#metering-notices)
+and [reader tests](src/ingest/conditions.test.ts).
+
 **1 January 2027 UTC · Estimate 365 days at current rates.** The
 31 December decision withheld the year if a listed offer or a credit
 ended before the comparison did. That avoided assuming a renewal but

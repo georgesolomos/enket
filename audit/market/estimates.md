@@ -26,8 +26,8 @@ shortlist, the owner wants useful annual estimates with the assumptions
 in plan details. Use each matching general market offer’s structured
 usage estimate and supply rate, adding GST once. This is a profile
 estimate, not a forecast of the monthly adjustment. Do not add another
-adjustment. Use the stated zero meter minimum when it is the only
-amount, and warn that installation can cost more.
+adjustment. The [shared metering rule](#metering-notices) supersedes
+the original Flow-only assumption about a zero minimum.
 
 [4Free](https://flowpower.com.au/residential/flow-power-4free/) has
 four separate 8 kWh allowances from 11 am to 3 pm local time. Unused
@@ -79,3 +79,49 @@ in the research ledger still withhold the short Flow offers.
 The fee is a sensitivity, not a quoted price. Increasing Flow's
 purchase rate by 10¢/kWh alone made no difference for this particular
 home because the example bought no energy on that plan.
+
+## Metering notices
+
+**2 January 2027 UTC · January capture, 4000 on Energex.** With a
+battery alone and controlled load, Red Power5 (TOU Interval V2)
+RED1216713MRE2@EME estimates $777.11 a year. Diamond Everyday -
+Daylight DIA1122707MRE2@EME estimates $783.12. Each exact reference
+now works. An extra 2¢ a day including GST on Red alone would cost
+$7.30 and reverse the $6.01 lead. Confirm the actual meter, circuit
+hours, and battery access before switching.
+
+The owner chose to ignore unspecified metering charges. Preserve
+the original field. Omit the amount from calculations, leave it
+unknown, and explain the omission in plan details. The [compiler](../../src/ingest/compile.ts)
+applies the same rule before considering the [Flow estimate](../../src/ingest/flow-estimate.ts).
+Keep explicit charges, unresolved price ranges, other fees, and
+controlled-load supply independent. The historical evidence reader
+continues to flag the field for inspection.
+
+Of 10,838 current feed revisions, 1,002 had metering fields. All
+986 notices without a quoted fee had a zero minimum. They comprised
+813 Red Energy, 154 Flow, 16 Lumo, and three Aurora revisions.
+Of these, 133 Flow estimates already omitted the charge. The raw
+compiler count of unresolved metering charges falls from 869 to 16.
+Those 16 Ergon ranges list both a minimum and a different maximum.
+Keep the separately reviewed Aurora tariffs. AUR1119317RRE2@EME
+has no automatic row to update. In the private edition, 852 distinct
+revisions lose a meter hold. Other conditions can still prevent an
+annual estimate.
+
+Compared 92a6a633 with 918b1e2a, built at 03:53 UTC on 2 January
+from market-jan01 using .enket/switching/baseline.json in isolation.
+All 13,592 projected rows retained their other terms. The 81,787
+combined ledger records retained scope. The strict study gained
+154,278 annual prices per solar case and 158,466 per non-solar case,
+counting each revision on each supply.
+
+The separate website replay compared 2,984 supplies, four homes,
+and both circuit answers. The opening estimates gained 42,830 ranked
+offers per solar case without controlled load and 111,448 with it.
+Without solar the gains were 47,522 and 114,589 respectively. No
+previously ranked price disappeared or changed. Only battery-only
+homes with controlled load changed annual and winter picks, on 201
+Energex supplies. Summer picks held. With both systems and general
+supply, 5024 went from 128 to 148 ranked offers and 2113 on Ausgrid
+from 150 to 174. Keep the archived outcomes in .enket/metering/split/.

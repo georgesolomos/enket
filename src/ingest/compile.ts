@@ -24,15 +24,35 @@ const meter = z.tuple([
   z.object({ period: z.literal('P1D'), minimumValue: amount, maximumValue: amount }),
 ])
 
-function meterCharge(detail: Detail, holds: Set<string>) {
-  let metering: string | null = null
-  if (detail['meteringCharges'] !== undefined) {
-    const m = meter.safeParse(detail['meteringCharges']).data?.[0]
-    if (m && m.minimumValue === m.maximumValue) metering = m.minimumValue
-    else holds.add('meter charge depends on installation')
-  }
-  return metering
+// Owner decision, 2 January 2027. A notice with no stated fee does
+// not prevent an estimate. Retain explicit amounts, including prices
+// in prose, and fail closed on unrecognised fields or invalid values.
+const noticeText = z
+  .string()
+  .refine((text) => !/(?:\$|\bAUD\s*\d|\d\s*(?:¢|c\b|cents?\b|dollars?\b)|\d+\.\d+)/i.test(text))
+const zero = z.string().regex(/^0+(?:\.0+)?$/)
+const notices = z.array(
+  z.strictObject({
+    minimumValue: zero.optional(),
+    maximumValue: zero.optional(),
+    period: z.string().optional(),
+    description: noticeText.optional(),
+    displayName: noticeText.optional(),
+  }),
+)
+
+function meterCharge(detail: Detail, holds: Set<string>, checks: string[]) {
+  const charges = detail['meteringCharges']
+  if (charges === undefined) return null
+  const daily = meter.safeParse(charges).data?.[0]
+  if (daily && daily.minimumValue === daily.maximumValue) return daily.minimumValue
+  const unpriced = notices.safeParse(charges)
+  if (!unpriced.success) holds.add('meter charge depends on installation')
+  else if (unpriced.data.length)
+    checks.push('No separate metering fee included. Check whether your installation costs extra.')
+  return null
 }
+
 function dailySupply(c: Contract, holds: Set<string>) {
   const supply = supplies.safeParse(
     c.tariffPeriod.filter((p) => p.rateBlockUType !== 'demandCharges'),
@@ -74,7 +94,7 @@ function costs(detail: Detail, holds: Set<string>, checks: string[]) {
   if (c['fees'] !== undefined) checks.push('electronic bills and fee-free payment')
   if (!greenDaily && !unresolvedGreen && c['greenPowerCharges'] !== undefined)
     checks.push('no optional GreenPower')
-  const metering = meterCharge(detail, holds)
+  const metering = meterCharge(detail, holds, checks)
   const { daily, changes } = dailySupply(c, holds)
   return { daily, changes, metering, greenDaily, membership: fees.annual, discount, rebate }
 }

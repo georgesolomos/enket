@@ -67,7 +67,9 @@ it('keeps annual access separate from event fees and missing meter amounts', () 
   const result = compilePlan({ ...detail, meteringCharges: [{ minimumValue: '0' }] })
   assert.equal(result.purchase?.buy.default, '0.3')
   assert.equal(result.credit, null)
-  assert.deepEqual(result.holds, ['meter charge depends on installation'])
+  assert.deepEqual(result.holds, [])
+  assert.equal(result.charges.metering, null)
+  assert.match(result.checks.join(' '), /No separate metering fee included/)
 })
 it('preserves usage under a separate demand block without pricing an unresolved peak', () => {
   const c = detail.electricityContract
@@ -362,6 +364,39 @@ it('holds replacement VPP credits independently of the older participation revie
   }
 })
 
+it('ignores meter notices without overlooking a separate explicit price', () => {
+  const read = (meteringCharges: unknown) => compilePlan({ ...detail, meteringCharges })
+  const notice = {
+    minimumValue: '0.00',
+    displayName: 'Metering Cost',
+    description: 'Charges may vary, please contact us on 131 806 for specific metering charges.',
+  }
+  for (const charges of [
+    [],
+    [notice],
+    [{ description: 'Contact us for charges' }],
+    [notice, notice],
+  ]) {
+    const plan = read(charges)
+    assert.deepEqual(plan.holds, [])
+    assert.equal(plan.charges.metering, null)
+    assert.equal(plan.charges.daily, '1')
+    assert.equal(
+      plan.checks.some((c) => c.startsWith('No separate metering')),
+      charges.length > 0,
+    )
+  }
+  for (const item of [
+    { minimumValue: '0.15' },
+    { maximumValue: '0.001' },
+    { description: '15 cents a day' },
+    { displayName: '$1/day' },
+    { amount: '0.25' },
+    { minimumValue: 'unknown' },
+  ]) {
+    assert.deepEqual(read([notice, item]).holds, ['meter charge depends on installation'])
+  }
+})
 it('needs an exact daily installation fee even on general supply', () => {
   const meter = (minimumValue: string, maximumValue: string, period = 'P1D') =>
     compilePlan({ ...detail, meteringCharges: [{ minimumValue, maximumValue, period }] })

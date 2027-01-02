@@ -302,6 +302,13 @@ fee-free payment, without one-off acquisition credits or optional
 extras. An unanswered recurring charge holds the net independently of
 usage. Check the actual local term and circuit dates before ranking.
 
+The [metering reader](../ingest/compile.ts) includes an exact daily
+charge. A notice without a price, including a zero minimum alone,
+leaves the fee out of the estimate. Check the installation with the
+retailer. An explicit range, conflicting prices, or an unsupported
+billing period still holds the affected total. See the
+[decision](../../DECISIONS.md#approximate-yearly-costs).
+
 For [fixed memberships](../../audit/market/switching.md#does-membership-pay),
 count the ongoing GST-inclusive fee once across the two seasons.
 Check who may join separately. A first-year waiver can reverse the

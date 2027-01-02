@@ -3,6 +3,29 @@
 **2 January 2027 UTC · [P13e.5](audit/market/switching.md) passed
 locally. [P13e.6](#next-steps) is next. The comparison stays private.**
 
+## Metering notices
+
+**2 January 2027 UTC · from 34e47eb.** At 4000 on Energex with a
+battery alone and controlled load, Red Power5 leads Diamond by an
+estimated $6.01 a year. An extra 2¢/day on Red would reverse it.
+The owner chose to ignore metering notices without an explicit
+charge. [Plan details](audit/market/estimates.md#metering-notices)
+explain the omission. Preserve quoted fees and unresolved ranges.
+
+**Verification.** Node 26 via mise passed check and coverage (2,292
+tests each), eight zones (498 each, seed 47), worker parity and
+recovery, and build. Verified exact references in 4000 and offline
+search and details at 5024 and 2113 on desktop and emulated phone
+including 320 px reflow. No component edits, full site or Storybook
+suite, physical device, or historical replay. Evidence review covered
+the metering fields. Engineering covered compilation and replay.
+No separate human timings.
+
+Compared 81,787 combined records and 23,872 website cases. No lost
+prices. Saved .enket/catalogues/918b1e2a/ and .enket/metering/.
+Preserved the baseline and preview. No activation, push, or pending
+edits. P13e.6 remains next.
+
 ## Switching after the welcome credit
 
 **Findings.** At 2000 with neither system on Ausgrid, Winter Saver
@@ -1636,8 +1659,8 @@ Local verification grants no authority to publish.
 > enough energy overnight. First reproduce a close two-plan shortlist
 > with an exact current bill or clearly identified household rates.
 > Inspect src/national/crossover.ts, recurring.ts, demand.ts, and
-> site/comparison.ts. Use .enket/switching/baseline.json with the
-> 92a6a633 store and ledger, .enket/switching/split/, .enket/market-jan01,
+> site/comparison.ts. Use .enket/metering/baseline.json with the
+> 918b1e2a store and ledger, .enket/metering/split/, .enket/market-jan01,
 > .enket/owner-plans.json, and .enket/nation/confirmed.json. Preserve
 > both selectors and the preview. Work in .enket/scratch/p13e6/.
 >

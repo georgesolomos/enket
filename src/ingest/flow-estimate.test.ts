@@ -37,7 +37,7 @@ function purchase() {
 }
 const meter = 'meter charge depends on installation'
 const limit = 'conflicting free period or hourly cap'
-it('prices four separate hours and keeps the meter minimum explicit', () => {
+it('prices four separate hours without clearing an independent meter hold', () => {
   const p = purchase(),
     checks: string[] = [],
     holds = new Set([meter, limit, 'other'])
@@ -51,8 +51,8 @@ it('prices four separate hours and keeps the meter minimum explicit', () => {
       ['14:00', '15:00', 8, '0.4'],
     ],
   )
-  assert.deepEqual([...holds], ['other'])
-  assert.match(checks.join(' '), /\$0 minimum.*monthly adjustment/)
+  assert.deepEqual([...holds], [meter, 'other'])
+  assert.match(checks.join(' '), /monthly adjustment/)
 })
 it('does not invent a meter minimum, a cap or an import price', () => {
   const holds = new Set([meter, limit]),

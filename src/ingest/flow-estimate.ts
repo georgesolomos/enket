@@ -5,14 +5,6 @@ import { purchaseTrack } from './tracks.ts'
 
 type Purchase = NonNullable<ReturnType<typeof purchaseTrack>['value']>
 const hourly = /up to 8kWh\/hr, capped (?:at 32kWh over 4 hrs|32kWh\/4hrs)/i
-const minimum = z.tuple([
-  z.object({
-    minimumValue: z.literal('0.00'),
-    maximumValue: z.never().optional(),
-    period: z.never().optional(),
-  }),
-])
-
 // Victorian cards omit the reset period. Only retry the exact 4Free
 // shape with explicit hourly limits. splitHours verifies the resulting track.
 const freeBlock = z.looseObject({
@@ -68,8 +60,8 @@ function splitHours({ buy }: Purchase, variation: string) {
 }
 
 /** Estimate Flow market imports from the profile's AUD/kWh schedule before
- * GST. Never stack a second monthly adjustment. Only a published zero
- * minimum supports the standard meter example. See audit/market/estimates.md. */
+ * GST. Never stack a second monthly adjustment. Metering follows
+ * the shared fee rule. See audit/market/estimates.md. */
 export function flowEstimate(
   d: Detail,
   purchase: Purchase | null,
@@ -97,10 +89,6 @@ export function flowEstimate(
     checks.push('4Free includes up to 8 kWh each hour from 11 am to 3 pm, at most 32 kWh daily')
   } else if (purchase.buy.periods.length || holds.has('conflicting free period or hourly cap'))
     return false
-  if (minimum.safeParse(d['meteringCharges']).success) {
-    holds.delete('meter charge depends on installation')
-    checks.push('Assumes the listed $0 minimum meter charge. Your installation may cost more.')
-  }
   checks.push(
     'Uses Flow’s listed usage estimate all year. Your monthly adjustment depends on when you buy power and wholesale prices.',
   )
