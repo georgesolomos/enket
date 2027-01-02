@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { offerTab } from './offer-tabs.ts'
+  import { unpricedReasons } from './unpriced.ts'
   import { tariffLabel } from './names.ts'
   import type { Snippet } from 'svelte'
   import type { Model, Row } from '../model.ts'
@@ -34,6 +36,7 @@
     details: Snippet<[Row, () => void]>
   } = $props()
   const id = $props.id()
+  let unpriced = $derived(offerTab(row) === 'Unpriced')
   let restricted = $derived(row.blocks.includes('restricted sign-up'))
   let trigger: HTMLButtonElement
   // Delegate pointer clicks to the existing disclosure without covering
@@ -99,7 +102,12 @@
     </div>
     <div class="hours">
       <Timeline {bands} showBuyGap tariff={usageFiltered ? undefined : tariffLabel(row.facts)} />
-      <p>{@render description(row)}</p>
+      <p>
+        {@render description(row)}
+        {#if unpriced && row.annualAUD.status === 'held'}
+          {unpricedReasons(row.annualAUD.reasons)}
+        {/if}
+      </p>
     </div>
     {#if period === 'winter'}
       <PlanCosts
@@ -108,6 +116,7 @@
         annual={row.annualAUD}
         saving={reference?.status === 'indicative' ? savingFor(reference, row) : undefined}
         inTable
+        hideReasons={unpriced}
       />
     {:else}
       <strong class="held">

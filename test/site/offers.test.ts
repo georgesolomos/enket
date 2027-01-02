@@ -85,10 +85,11 @@ it('distinguishes equipment constraints from refusals without assuming a source 
 
 it('distinguishes an estimated circuit fee from an explicit zero in the listing', () => {
   const row = example(10).find('Circuit')
-  assert.doesNotMatch(restrictions(row), /assumes no extra daily fee/)
+  assert.equal(restrictions(row), 'This plan uses a separate circuit.')
+  const estimate = 'The estimate assumes no extra daily fee for the separate circuit.'
   row.checks.push(circuitEstimate)
-  assert.match(restrictions(row), /Estimate assumes no extra daily fee/)
+  assert.equal(restrictions(row), estimate)
   row.checks.pop()
   row.checks.push(listedCircuitEstimate)
-  assert.match(restrictions(row), /Estimate assumes no extra daily fee/)
+  assert.equal(restrictions(row), estimate)
 })

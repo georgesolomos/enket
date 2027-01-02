@@ -1,3 +1,4 @@
+import { offerTab } from './ui/offer-tabs.ts'
 import { circuitWarning, sumoIncome, tangoMeter } from '../src/national/terms.ts'
 import type { Day, Row } from './model.ts'
 import { amount, energy, words, conditions } from './format.ts'
@@ -195,6 +196,7 @@ export function offerGuide(row: Row, home: DetailHome): PlanGuide {
 
 export function restrictions(row: Row) {
   const { facts, exclusions, ownerConflicts } = row
+  const unpriced = offerTab(row) === 'Unpriced'
   const notes: string[] = []
   if (exclusions.length) notes.push('Requires ' + conditions(exclusions) + '.')
   if (facts.enrolment === 'closed') notes.push('Closed to new customers.')
@@ -202,13 +204,19 @@ export function restrictions(row: Row) {
   if (row.checks.includes(tangoMeter)) notes.push(tangoMeter)
   if (row.checks.includes(sumoIncome)) notes.push(sumoIncome)
   if (circuitWarning(row.checks))
-    notes.push('Separate circuit. Estimate assumes no extra daily fee.')
-  else if (facts.controlledLoad) notes.push('Separate circuit.')
-  if (facts.vpp === 'required') notes.push('VPP membership required.')
+    notes.push(
+      unpriced
+        ? 'The estimate assumes no extra daily fee for the separate circuit.'
+        : 'Separate circuit. Estimate assumes no extra daily fee.',
+    )
+  else if (facts.controlledLoad)
+    notes.push(unpriced ? 'This plan uses a separate circuit.' : 'Separate circuit.')
+  if (facts.vpp === 'required')
+    notes.push(unpriced ? 'This plan requires VPP membership.' : 'VPP membership required.')
   if (facts.vpp === 'assumed-required') notes.push('Check whether VPP membership is required.')
   if (facts.retailerControl === 'required' || facts.retailerControl === 'assumed-required')
     notes.push('Confirm retailer remote control.')
   if (ownerConflicts.length) notes.push('You declined ' + conditions(ownerConflicts) + '.')
-  if (row.annualAUD.status === 'held') notes.push(words(row.annualAUD.reasons))
+  if (row.annualAUD.status === 'held' && !unpriced) notes.push(words(row.annualAUD.reasons))
   return notes.join(' ')
 }

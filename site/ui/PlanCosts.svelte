@@ -10,11 +10,13 @@
     annual,
     saving,
     inTable = false,
+    hideReasons = false,
   }: {
     summer: Estimate
     winter: Estimate
     annual: Estimate
     saving?: Saving | undefined
+    hideReasons?: boolean
     inTable?: boolean
   } = $props()
 </script>
@@ -24,15 +26,15 @@
   role="group"
   aria-label={saving ? 'Daily costs and estimated yearly change' : 'Indicative costs'}
 >
-  <CostDisplay period="summer" estimate={summer} {inTable} />
-  <CostDisplay period="winter" estimate={winter} {inTable} />
+  <CostDisplay period="summer" estimate={summer} {inTable} {hideReasons} />
+  <CostDisplay period="winter" estimate={winter} {inTable} {hideReasons} />
   {#if saving}
     <div class="annual">
-      <CostDisplay period="annual" estimate={annual} {inTable} />
+      <CostDisplay period="annual" estimate={annual} {inTable} {hideReasons} />
       {#if annual?.status === 'indicative'}<AnnualSaving {saving} {inTable} />{/if}
     </div>
   {:else}
-    <CostDisplay period="annual" estimate={annual} {inTable} />
+    <CostDisplay period="annual" estimate={annual} {inTable} {hideReasons} />
   {/if}
 </div>
 

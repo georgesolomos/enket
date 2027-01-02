@@ -1,34 +1,31 @@
 # Enket · current work
 
-**2 January 2027 UTC · P13e.7 guide · Private comparison only**
+**2 January 2027 UTC · P13e.7 unpriced rows · Private comparison only**
 
 ## Checkpoint
 
-From `7ce5ff6`. [How Enket works](site/ui/HowItWorks.svelte) answers
-four questions before any optional detail. A home that can charge free
-at lunch may prefer a plan with expensive evenings. The worked example
-shows when that choice reverses. Check the timer, eligibility, and fees.
-The NEM12 FAQ explains why 2 kWh exported cannot reveal 5 kWh generated
-and 3 kWh used directly, or what a new routine might save.
+From `d8a943f`. A household can see why a plan has no yearly estimate
+once below the timeline. For example, check both the daily supply charge
+and the shared allowance before comparing a free period. Each missing
+term has its own sentence. The cost cells keep **Unavailable**. A known
+seasonal price stays visible. Details, restricted prices, standalone
+costs, the shortlist, and all calculations retain their existing behaviour.
 
-The private guide explains offer coverage with the sources. Fictional
-builds retain a visible warning. Other preview labels are unchanged.
-[Saved homes](DECISIONS.md#frontend-and-identity) still resume in the
-same browser. Shared addresses omit household details. Reload needs the
-server. No pricing, storage, selector, baseline, or hosting changes here.
+Verified separately from concurrent guide and favicon edits. On
+`0f9058e` plus the row changes, focused Node and phone cases, check:coverage,
+four probes, both Svelte checks and builds, release checks, 298 site
+tests, and 488 showcase tests passed. One desktop-only case skipped on
+phone. After refining circuit and VPP wording, repeated the focused
+Node cases, check:static, and test:coverage (2,313 passed, 99.42% lines,
+95.32% branches). No shared engine change, so skipped worker parity.
 
-Verified in scratch copies to preserve concurrent edits. On `0f9058e`
-with the shorter guide, focused Node and phone cases, check:coverage
-(2,312 passed and four probes), both builds, release, and 298 site tests
-passed. Inspected desktop and phone layouts. The historical private
-walkthrough passed 22 cases per width, unsupported 0872, and retry.
-Those runs preceded the final FAQ, label, and automatic resume changes.
-
-On `7ce5ff6` with final wording, check:static, both Svelte checks,
-both builds, release, and all 24 guide cases passed across three browsers
-at two widths. Skipped showcase journeys and worker parity for this
-site-only change. No household usability study. Unrelated offer and
-favicon edits remain in the checkout. Preserve them.
+With [automatic local resume](DECISIONS.md#frontend-and-identity) from
+`7ce5ff6`, repeated both Svelte checks, the site build, release checks,
+and 38 conditions and schedule cases across desktop and phone. Inspected
+a two-reason row at both widths. The [private walkthrough](audit/market/experience.md#local-review)
+passed 22 cases per width, unsupported 0872, and retry. These checks
+preceded the concurrent guide commit. No changes to the private store,
+baseline, selector, or preview. Preserve the separate favicon edits.
 
 ## Next steps
 

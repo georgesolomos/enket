@@ -6,7 +6,13 @@
     period,
     estimate,
     inTable = false,
-  }: { period: Season | 'annual'; estimate: Estimate; inTable?: boolean } = $props()
+    hideReasons = false,
+  }: {
+    period: Season | 'annual'
+    estimate: Estimate
+    inTable?: boolean
+    hideReasons?: boolean
+  } = $props()
 
   const labels = { summer: 'Summer/day', winter: 'Winter/day', annual: 'Per year' }
   let cost = $derived(describeCost(estimate))
@@ -17,7 +23,7 @@
   <dd class={cost.kind}>
     {#if cost.kind === 'missing'}
       <strong>Unavailable</strong>
-      {#if cost.reason}<small>{cost.reason}</small>{/if}
+      {#if !hideReasons && cost.reason}<small>{cost.reason}</small>{/if}
     {:else}
       <strong>{cost.text}</strong>
       {#if cost.kind === 'credit'}
