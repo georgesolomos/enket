@@ -131,3 +131,13 @@ try {
 ```
 
 The check requires an empty context without service workers. It intercepts the static origin, runs all joined journeys, and takes fresh pages through the three [performance cases](../audit/regional/browser.md#local-performance). A connected device reuses its browser context. Record the physical model, OS, Chromium version, connection, and any unsupported heap probes. Compare results with the same staged bytes. A local desktop context can exercise the adapter without qualifying as a phone.
+
+## Recover older local inputs
+
+For the 2 January 2027 cleanup, look up individual recovery paths in
+`.enket/archive/cleanup-20270102.json` and P8–P12 paths in
+`.enket/archive/milestones-20270102.json`. The same-disk backup
+`.enket-backups/20270102T003957Z/` predates the replacement selectors
+and catalogue directory. Both previous selectors were kept in
+`.enket/archive/`. Some historical scripts need restored inputs.
+Regenerate the P11a sample with [build-regions.mjs](../audit/discovery/build-regions.mjs).

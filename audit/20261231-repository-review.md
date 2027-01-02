@@ -1,6 +1,6 @@
 # Repository review before full-market work
 
-**31 December 2026 · Baseline `99563b4`.** The [private website](national/private.md) compares real plans locally. The immediate risks are how to represent the whole market, how to repeat the selection, and what happens as evidence ages. The findings below describe that revision. See the [subsequent tidy](../PROGRESS.md#small-tidy) for completed changes. The launch issues remain open.
+**31 December 2026 · Baseline `99563b4`.** The [private website](national/private.md) compares real plans locally. The immediate risks are how to represent the whole market, how to repeat the selection, and what happens as evidence ages. The findings below describe that revision. See the [subsequent tidy](#small-tidy) for completed changes. The launch issues remain open.
 
 ## Launch issues
 
@@ -32,7 +32,7 @@ For [P13c](../ROADMAP.md#p13c-verify-prices-and-household-choices), protect that
 | [Root introduction](../README.md#start-enket), [architecture](../ARCHITECTURE.md), and [worker guide](../src/national/README.md) | The frozen twelve correctly have no annual prices. These entry points omit the later private 44 and can give readers the wrong picture. The proposed two commands were [superseded](../DECISIONS.md#one-website). Preserve the separate study populations. The [UI entry point](../ARCHITECTURE.md#remaining-worker-dependencies) still describes wiring the worker as future work. |
 | [Frontend decision](../DECISIONS.md#frontend-and-identity) and [audit index](README.md#choose-the-right-comparison) | The verification note predates built-site acceptance. The index lacks the private comparison. Annotate current status and link the new evidence while preserving the original decision and dated results. |
 | [Release checklist](../review/release-readiness.md#household-acceptance) and [owner questions](../review/release-readiness.md#questions-for-the-owner) | The checklist still asks for minimum coverage and cites only the earlier selection. Align the current gates with [full-market scope](../ROADMAP.md#p13-harden-and-run-a-public-beta). Keep historical measurements scoped to their original builds. |
-| Original stream briefs (`git show 3a3674f:STREAMS.md`) and [parallel checkpoints](../PROGRESS.md#parallel-checkpoints) | The streams were integrated. The old prompts and branch handoffs duplicate earlier work and include obsolete next actions. Consider consolidating them into one historical record after preserving inbound links and evidence. The roadmap now groups P12 acceptance under completed work. |
+| Original stream briefs (`git show 3a3674f:STREAMS.md`) and [parallel checkpoints](findings.md#combined-verification) | The streams were integrated. The old prompts and branch handoffs duplicate earlier work and include obsolete next actions. Consider consolidating them into one historical record after preserving inbound links and evidence. The roadmap now groups P12 acceptance under completed work. |
 
 ## Retain for now
 
@@ -43,3 +43,10 @@ For [P13c](../ROADMAP.md#p13c-verify-prices-and-household-choices), protect that
 ## Review boundaries
 
 Reviewed the tracked tree at the baseline (726 paths, including 68 Markdown files and 632 TypeScript, JavaScript, and Svelte files). Scanned paths, named exports, import references, and local documentation links. Followed likely candidates through UI consumers, package scripts, CI, generated examples, dynamic imports, test commands, and historical replay procedures. Inspected in-memory esbuild dependency graphs for the worker, builder, operator, and scenario entry point. Used the saved 76-endpoint pass at 11:57 UTC, with no new collection. The [comparison](../src/national/compare.test.ts), [timer](../src/national/timer.test.ts), [private loader](../test/site/private.test.ts), [scheduled offer](../test/site/scheduled.test.ts), and [bundle boundary](../test/integration/engine/boundary.test.ts) suites passed 61 tests. This is a targeted maintenance review. Static scans cannot establish whether external consumers call an exported API. No dependency upgrades or general dependency freshness audit were attempted.
+
+## Small tidy
+
+The review at `99563b4`
+identified two unused UI exports. The follow-up removed `limits` and
+`describePeriod` and shared the 32 kWh example. The 5000 settings
+screenshots matched at 390 and 1434 px.

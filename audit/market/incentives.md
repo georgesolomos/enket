@@ -278,7 +278,7 @@ AGL’s assumed 5 pm to 9 pm sales. Change just the grid export limit to
 
 The largest decoded local object grew from 2,749,024 to 2,795,497
 bytes, including its wrapper. Both sets of 20 files reopened and
-matched their hashes. The separate [tariff work](../../PROGRESS.md#reviewed-tariffs-and-seasonal-estimates)
+matched their hashes. The separate [tariff work](#reviewed-tariffs)
 is included in this comparison with the older baseline.
 
 Cold visits on 2113 Ausgrid, 10 kW solar and 32 kWh usable, on the
@@ -295,3 +295,12 @@ Median increases were 14 and 8 ms. Earlier baseline visits ranged
 from 2973 to 3045 ms during other work. The small differences here
 cannot separate catalogue effects from host variation. No hosted or
 physical device claim.
+
+## Reviewed tariffs
+
+At `8e2655f`, [market preparation](../../src/ingest/market.ts) restored
+the source tariff on 74 more rows, including Ausgrid Origin Battery Earner.
+[AGL Battery Rewards](battery-rewards.md) used estimated timed purchases
+despite one observed April price. Confirm address terms. The January
+rebuild `27163223` matched `ee0d45a8` on all 18 network ledgers for
+all four homes, with no lost scopes or changed prices.

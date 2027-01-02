@@ -1,6 +1,6 @@
 # Code review findings
 
-31 December 2026 · The [frontend triage](20261231-frontend-triage.md) describes the Svelte site at `34b2185`. The [nine corrections and local checks](../PROGRESS.md#frontend) are integrated. The [earlier frontend review](#p12b-frontend-review) covers the retired page.
+31 December 2026 · The [frontend triage](20261231-frontend-triage.md) describes the Svelte site at `34b2185`. The [nine corrections and local checks](#frontend) are integrated. The [earlier frontend review](#p12b-frontend-review) covers the retired page.
 
 **Follow-up after P13d**
 
@@ -13,8 +13,37 @@
   before activation.
 
 Keep [optional work](../ROADMAP.md#p12c-correct-the-frontend) separate.
-See [combined results](../PROGRESS.md#combined-verification) for coverage
+See [combined results](#combined-verification) for coverage
 and release isolation (E1–E3).
+
+## Combined verification
+
+At `ece7eb2`, all three streams passed together. The 2,076 Node tests,
+116 built site cases, 482 Storybook cases plus setup, and 24 private
+Node output comparisons passed. Release isolation excluded fixtures,
+Storybook, and private inputs. Engine coverage was 99.57% of lines and
+96.74% of branches.
+[Separate site TypeScript coverage](20261231-frontend-triage.md#verification-and-gaps)
+was 90.31% and 88.66%, excluding Svelte and browser execution.
+
+### Frontend
+
+[All nine P12c corrections](../ROADMAP.md#p12c-correct-the-frontend) passed
+locally. Verified the four homes offline on desktop and emulated phone,
+including keyboard, touch, focus, and 320 px reflow. Keep the
+remaining findings separate from completed fixes.
+
+### Catalogue
+
+The [31 December source check](national/20261231-sources.md)
+covered 76 endpoints. The catalogue stream fixed retained withdrawals,
+contradictory VPP requirements, and unsupported import estimates.
+The historical replays preserved the independent expectations.
+
+### Release readiness
+
+At `f4fee91`, key collisions and oversized editions were rejected before
+storage. [Release review](../review/release-readiness.md) remains separate.
 
 ## P12b frontend review
 
@@ -27,7 +56,7 @@ Historical findings for the retired page. The referenced files and page tests ar
 
 ## Remediation review follow-ups
 
-All five cases reproduced at `ebfe20a` with synthetic inputs and temporary stores. Four fixes reached `main` in the [integration](../PROGRESS.md#combined-verification). **Only R-25 remains open**, at the next seasonal maintenance pass.
+All five cases reproduced at `ebfe20a` with synthetic inputs and temporary stores. Four fixes reached `main` in the [integration](#combined-verification). **Only R-25 remains open**, at the next seasonal maintenance pass.
 
 ### Before carrying legacy records into another collection
 

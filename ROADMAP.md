@@ -85,7 +85,7 @@ solar profiles, and artwork. Recheck the actual output at P13e.8.
 [January picks](audit/market/counts.md#which-picks-need-an-eligibility-check)
 for a battery-only home in 2113 and a home with neither system in 2321.
 Verify access to the EV overnight rate and the Seniors Card offer.
-Check the purchase terms for [Solar Partner Plus](PROGRESS.md#controlled-load)
+Check the purchase terms for [Solar Partner Plus](audit/market/eligibility.md#a-purchase-in-5024)
 in 5024.
 An [installer mention](src/ingest/conditions.ts) cannot prove a purchase.
 
@@ -677,7 +677,7 @@ Retain the [two $50 decisions](DECISIONS.md#approximate-yearly-costs). Match dat
 
 ### P12. Build the website
 
-**Completed locally.** The [integrated streams](PROGRESS.md#combined-verification) and [private acceptance](audit/national/private.md#private-acceptance) establish the starting point for P13. The briefs below preserve the original acceptance cases and stopping points. See [P13d](#p13d-prove-the-experience-with-real-choices) for local journey acceptance.
+**Completed locally.** The [integrated streams](audit/findings.md#combined-verification) and [private acceptance](audit/national/private.md#private-acceptance) establish the starting point for P13. The briefs below preserve the original acceptance cases and stopping points. See [P13d](#p13d-prove-the-experience-with-real-choices) for local journey acceptance.
 
 **Which plan would I choose for summer, winter, or the whole year?** Follow the [Eucalyptus design](design/README.md). Review the comparison with the owner in Storybook, using the existing controls and the [prototype](design/prototype.md#try-the-historical-prototype) for reference. Get feedback on changes before implementing them. Reuse the reviewed components in a single accessible static site powered by the [national worker](ARCHITECTURE.md#national-household-contract). Keep prototype code, synthetic catalogues, and development tools out of production.
 
@@ -687,7 +687,7 @@ Retain the [two $50 decisions](DECISIONS.md#approximate-yearly-costs). Match dat
 
 #### P12c. Correct the frontend
 
-[All nine fixes passed locally](PROGRESS.md#frontend). The original acceptance
+[All nine fixes passed locally](audit/findings.md#frontend). The original acceptance
 criteria below refer to the [reviewed source at `34b2185`](audit/README.md#trace-an-older-decision).
 
 **Can I trust that these plans match my supply, my settings, and the routine I can follow?** Complete all nine milestones in order as one assignment. Use the [triage](audit/20261231-frontend-triage.md) for worked examples and review IDs. Turn the temporary probes into regression tests. Keep the [approved interface](DECISIONS.md#frontend-and-identity), [worker contract](ARCHITECTURE.md#website-visits), and existing prices. No private archives are needed.
@@ -720,7 +720,7 @@ Record evidence and remaining uncertainty in [PROGRESS.md](PROGRESS.md) with eac
 
 #### Private catalogue for beta
 
-[All three milestones passed locally](PROGRESS.md#private-comparisons) through `99563b4`.
+[All three milestones passed locally](audit/national/private.md#private-acceptance) through `99563b4`.
 
 **Which real plan could cost less, and what would I have to do?** The [twelve examples](audit/national/validation.md#reserved-answers) test partial answers. Keep that sample intact. Measure progress by the homes that can make a meaningful choice.
 
