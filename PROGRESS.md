@@ -4,15 +4,12 @@
 
 ## Checkpoint
 
-From `a0a4dcc`. [How Enket works](site/ui/HowItWorks.svelte) opens
-with the household’s choice. Which plan costs least over a year, what
-could it save against the current plan, and would the routine need to
-change? The bill estimate follows. Prices and conditions can change.
-
-Guide introduction and test only. Focused verification per owner
-preference. Formatting, diff review, site build, release checks, and
-four phone guide tests passed. Skipped broader suites and private replays.
-Preserve concurrent comparison and retailer test edits.
+From `e7db197`. [How Enket works](site/ui/HowItWorks.svelte) now
+explains how two plans can power the same dinner differently. Winter
+solar output and the reserve kept for blackouts can change the choice.
+Guide copy only. Checked formatting and the diff. Skipped browser and
+wider suites per owner preference. Preserve concurrent comparison and
+retailer test edits.
 
 The [previous preview](audit/market/remaining.md#what-if-no-feed-in-tariff-is-listed)
 used `1ce9cdc0` on 4177 with no assumed export income for an omitted

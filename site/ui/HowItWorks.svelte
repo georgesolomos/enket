@@ -62,8 +62,13 @@
   <h2>What makes Enket different?</h2>
   <p>
     <strong>We built Enket to find savings your last bill can’t show you.</strong>
-    You can still cook dinner at six. Enket shows how changing when you charge your battery could change
-    which plan costs less.
+    You can still cook dinner at six. On one plan, it might pay to run the kitchen on stored solar. On
+    another, it might be cheaper to charge your battery from the grid at lunchtime.
+  </p>
+  <p>
+    Enket shows you the routine behind each estimate. Would the same plan still come out ahead in
+    winter if your panels generate less? What if you’d rather keep more power in reserve for a
+    blackout? You can try both before you switch.
   </p>
 
   <h2>What do the tabs mean?</h2>
