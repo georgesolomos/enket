@@ -156,9 +156,9 @@ The [earlier discovery study](coverage.md) retains 13/71, four recurring and nin
 
 ### Household decisions
 
-[Four Adelaide journeys](../../test/plan-comparison.md#p9-household-api-mapping) · With test inputs the four homes get 9/6, 6/4, 5/4 and 4/4 suggestions/comparable estimates. The battery-only winter choice reverses with strategy. The solar-only correction changes the version. The 10 kW and 32 kWh home can favour the quote over SolarMax by $1.89 per year, subject to credit, clock and sale assumptions. Dodo expiry and the prototype differences remain explicit. No simulation is required.
+[Four Adelaide journeys](../../test/historical-comparisons.md#p9-household-api-mapping) · With test inputs the four homes get 9/6, 6/4, 5/4 and 4/4 suggestions/comparable estimates. The battery-only winter choice reverses with strategy. The solar-only correction changes the version. The 10 kW and 32 kWh home can favour the quote over SolarMax by $1.89 per year, subject to credit, clock and sale assumptions. Dodo expiry and the prototype differences remain explicit. No simulation is required.
 
-[Regional journeys](../../test/plan-comparison.md#regional-household-mapping) · Keep a single daily entitlement across Ausgrid seasons. Compare the 11 am start with noon. Respect the separate Victorian standing period despite missing units. Withhold the disputed market split. Show when Brisbane solar removes grid room. These are dated examples only. The [SA evidence review](solar-sharer.md#regulated-solar-sharer-evidence) preserves additional retailer benefits separately from the regulatory floor. No eligibility follows from the examples.
+[Regional journeys](../../test/historical-comparisons.md#regional-household-mapping) · Keep a single daily entitlement across Ausgrid seasons. Compare the 11 am start with noon. Respect the separate Victorian standing period despite missing units. Withhold the disputed market split. Show when Brisbane solar removes grid room. These are dated examples only. The [SA evidence review](solar-sharer.md#regulated-solar-sharer-evidence) preserves additional retailer benefits separately from the regulatory floor. No eligibility follows from the examples.
 
 ### Verification
 

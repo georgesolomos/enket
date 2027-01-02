@@ -64,7 +64,7 @@ A second synthetic probe added an explicit membership requirement to the [standa
 
 ## 4. Explain the selected action and uncertainty
 
-**A better first close comparison.** The [historical $1.89 pair](../../test/plan-comparison.md#p9-household-api-mapping) uses a supplementary AGL quote absent from the joined release. Keep it for regression. For a verified-file example use 5000 with both systems at the defaults, pin `GLO1127666MRE2@EME`, star `ORI1214874MRE1@EME` and enable shortlist only.
+**A better first close comparison.** The [historical $1.89 pair](../../test/historical-comparisons.md#p9-household-api-mapping) uses a supplementary AGL quote absent from the joined release. Keep it for regression. For a verified-file example use 5000 with both systems at the defaults, pin `GLO1127666MRE2@EME`, star `ORI1214874MRE1@EME` and enable shortlist only.
 
 | Choice | Outcome for this pair |
 | --- | --- |

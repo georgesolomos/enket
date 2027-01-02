@@ -20,7 +20,8 @@ launchers, and build helpers in [helpers](helpers/).
 
 ## Guides
 
-- [Four household journeys and earlier comparisons](plan-comparison.md)
+- [Four household journeys](plan-comparison.md)
+- [Historical pilot, prototype, and regional comparisons](historical-comparisons.md)
 - [Browser projects, accessibility, and failure traces](browser.md)
 - [National prices, catalogue updates, and worker recovery](national.md)
 - [Private evidence and device replays](replays.md)

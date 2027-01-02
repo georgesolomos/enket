@@ -1,411 +1,94 @@
-# Household journeys and regression checks
+# Household acceptance checks
 
-Use the [four cases](#four-household-acceptance-cases) for the current
-website and [Storybook](../README.md#working-on-the-interface).
-Run the [built site checks](../TESTING.md#built-website) separately.
-These expected prices use fictional national offers.
-
-For older comparisons, use the [pilot mapping](#p9-household-api-mapping),
-[prototype walkthrough](#first-comparison), or
-[regional files](#regional-household-mapping). Each has a different
-selection. The
-[original twelve national examples](../audit/national/editions.md#regional-measures)
-support no yearly amounts.
+Can a household see why a plan wins and change its mind offline?
+Run these fictional examples on the [built site](site/landing.spec.ts)
+and in [Storybook](showcase/landing.spec.ts). Both use the
+[same assertions](helpers/households.ts). For commands, see
+[focused browser runs](browser.md#local-development).
 
 ## Four household acceptance cases
 
-For full-page acceptance, start each desktop and phone visit in a new context
-at 1434 × 844 and 390 × 844 with reduced motion. Enter only 5000 and both
-ownership answers. Sizes default to 10 kW solar and 32 kWh usable where owned.
-Start with All rates, Controlled load set to No, and Balanced where applicable.
-Without a pin there is no saving.
+Start each visit in a fresh context with reduced motion. Use desktop
+(1434 × 844, keyboard) and phone (390 × 844, touch). Enter **5000** and
+answer only the two ownership questions. Leave installed sizes blank.
+Expect 10 kW solar and 32 kWh usable storage where owned.
 
-**Both** — EXPORT leads the year. REWARD costs $101.15 less in winter. Star
-both, choose Time of use, and pin MANAGED outside the filters. Select All rates
-beside the plan count to inspect it. Control needs confirmation and savings are
-unavailable. Maximise raises the REWARD summer sale from 10.81 to 21.63 kWh.
-Set and forget removes it.
+Choose **Compare plans**. Check focus on the heading, then go offline.
+Start with All rates, Controlled load set to No, and Balanced for a
+battery. No savings appear until the household supplies a reference.
 
-**Battery only** — FREE leaves 5.2 kWh for charging after 18.8 kWh of house use
-at 11–15. Decline charging and keep the household allocation.
+| Home | Expected result | Change one thing |
+| --- | --- | --- |
+| Solar and battery | Export leads the year. Reward costs $101.15 less than Export over winter. | On Reward, Maximise earnings raises summer sales from 10.81 to 21.63 kWh/day. Set and forget removes the sale. |
+| Battery only | Free leaves 5.2 kWh for charging after 18.8 kWh of winter household use from 11 am to 3 pm. | Decline the refill. The household keeps its free allocation. |
+| Solar only | Pin Base. Export saves $586.09 a year. | Set grid export to zero. Export now costs $40.15 more. Direct rates remain visible without storage controls. |
+| Neither | Free covers 4 kWh in summer and 18.8 kWh in winter. Only purchases appear. | Open Free and check $1.10/day supply and 44¢/kWh peak including GST. |
 
-**Solar only** — EXPORT saves $586.09 against BASE. At zero export it costs
-$40.15 more. Direct sales remain inspectable without storage controls.
+### Does the shortlist still make sense?
 
-**Neither** — FREE covers 4 kWh in summer and 18.8 in winter. Inspect the $1.10
-daily supply and 44¢/kWh peak rate including GST. Only purchases appear.
+With both systems, star Export and Reward. Keep the pair fixed as the
+grid export limit changes. Compare exact amounts before rounding. A third
+offer can move up the full list without replacing either star.
 
-[Worker parity](worker/australia.mjs) exercises the full replies separately from these
-interactions.
+| Export limit | Annual advantage | Seasonal check |
+| --- | --- | --- |
+| 10 kW | Export by $343.13 | Export leads summer by $444.28. Reward wins winter. |
+| 1 kW | Reward by $75.04 | Export still leads summer by $23.32. |
+| 0 kW | Reward by $259.84 | Reward wins both seasons. Listed rates remain visible. |
+
+Return to the [shortlist](showcase/shortlist.spec.ts) with the keyboard.
+Check focus, open details, and stars. Restore the starting settings before
+each of these independent checks.
+
+- **Current plan outside the filter.** Choose Time of use and pin Managed.
+  Keep the reference and withhold savings. Return to All rates to inspect
+  the remote control condition.
+- **Separate circuit.** Choosing Yes removes whole-home estimates and
+  picks for this fixture. Choose No to restore the comparison.
+- **Battery routine.** Compare Base, Reward, and Discount. Balanced picks
+  Reward, Set and forget picks Base, and Maximise earnings picks Discount.
+- **Winter generation.** Set winter solar to zero. On [Base](site/offers.spec.ts),
+  the annual estimate with the Balanced timer is $420.92 against $539.68
+  under Set and forget. The $118.76 advantage depends on that assumption.
+- **Manual bill.** Reproduce the [GST reversal](../design/tariff-schedules.md#why-the-gst-reminder-matters)
+  before checking a timed bill.
 
 ## Other scenario groups
 
-The previous UI suite is preserved in Git at `6d7708f`. The
-[worker journeys](helpers/australian-journeys.ts) and
-[independent answers](helpers/australian-gaps.ts) still exercise network
-selection, seasonal costs, permissions, discounts, and gaps. Keep the
-[pilot expectations](#p9-household-api-mapping) separate.
+For search, bill entry, charts, navigation, and focus, use the
+[browser test index](browser.md#finding-a-failure).
 
-- **Enter equipment, usage, and limits** — [Entry](showcase/entry.spec.ts),
-  [usage](showcase/usage.spec.ts), [system](showcase/system.spec.ts), and
-  [limits](showcase/limits.spec.ts)
+Use the [built site fixture](site/fixture.ts) at 04:00 UTC on 29 December
+2026. The local preview uses the device clock and may have different
+offers. Start afresh for each [supply check](site/supply.spec.ts).
 
-- **Compare a bill, exact version, or shortlist** —
-  [Lookup](showcase/lookup.spec.ts), [bill](showcase/household.spec.ts),
-  [savings](showcase/savings.spec.ts), and [filters](showcase/quick.spec.ts)
+| Postcode | Expected next step |
+| --- | --- |
+| 2113 | Choose between two networks. |
+| 6725 | Confirm the town before comparing. |
+| 0872 | Keep the leading zero and explain the coverage gap. |
+| 2648 | Distinguish two coverage gaps from an offer missing a unit. |
+| 0800 | Inspect limited results outside the landing story’s five postcodes. |
 
-- **Check a rate, tier, or timer** — [Clocks](showcase/clock.spec.ts),
-  [details](showcase/details.spec.ts), [payments](showcase/payments.spec.ts),
-  and [routine](showcase/routine.spec.ts)
-
-- **Keep comparing after a failed update** —
-  [Offline edits and retry](showcase/recovery.spec.ts) and
-  [worker recovery](../TESTING.md#worker-recovery)
-
-Repeat the journeys on the built site, including offline edits, withdrawal,
-stale replies, missing prices, tied ranges, keyboard focus, privacy, and
-labelled amounts on small screens. Use the
-[browser guide](browser.md#finding-a-failure)
-to locate a failure.
+Use the [separate 5000 fixture](site/limited.spec.ts) for the
+[limited day](../src/national/calculation.md#comparing-fixed-routines),
+a 1 kW import limit leaves room for 6 kWh in six hours. An 8 kWh evening
+fails. Move 3 kWh to midday and check the $4.80 day with 5 kWh remaining
+in the evening. At 0 kW neither routine fits. The $1.00/day supply remains known. Where units are missing,
+compare hourly rates only if both are per kWh. Neither case prices a year.
 
 ## Coverage gaps and separate checks
 
-Simulated phones and accessibility checks cannot establish how quickly
-someone can explain a shortlist unaided. The owner chose
-[informal feedback at beta](../ROADMAP.md#household-observation).
-Check the [actual candidate](../review/release-readiness.md#household-acceptance)
-before release, including visible conditions, coverage limits, and credits.
-
-## Historical regression cases
-
-The [Adelaide prototype](../design/prototype.md) at `e4d50ff` and the
-corrected pilot differ on several credits and controlled circuits.
-Keep the following checks separate from website acceptance.
-
-### P9 household API mapping
-
-The [mixed household tests](integration/home/first-visit.test.ts) call
-[compareHome](../src/home/compare.ts) with all 92 archived revisions, the
-test-only Free 4 correction, and the separate AGL quote. At the fixture instant
-each visit starts with 5000 and ownership alone. Check `assumptions`, the
-independent `free4` suggestion, `quote` access, and null `reference`.
-
-Then choose an
-[exact key](../src/home/pilot.md#exact-current-plan-and-savings). The
-[worker](worker/parity.mjs) repeats all four paths. Prototype counts below describe
-curated rows. The engine exposes every in-date version.
-
-Counts are **suggestions / annual comparisons** in the prototype, then the
-corrected pilot. Dodo’s credit ends during the year, reducing annual counts for
-both solar homes.
-
-**Both · 9 / 7 → 9 / 6** — Pin GLO1127666MRE2@EME and shortlist the quote and
-SolarMax. On Maximise earnings, Battery Rewards saves $296.27/year and
-COV1117616MRE3@EME saves $294.38. That $1.89 margin is close. Balanced reverses
-the lead. [Seasonal comparisons](integration/offers/agl-rewards.test.ts) favour
-the quote in summer and SolarMax in winter on Maximise earnings. With
-FP11199048MRE2@EME current, $5.40 of possible credit leaves savings held.
-
-The pin stays first. [Summer](integration/home/crossover.test.ts) switches at
-10.29 kWh offered. Set and forget and declined sales have separate holds.
-Controlled load Yes gives no whole-home picks or chart.
-
-**Battery only · 6 / 4 in both** — Pin OVO704473MRE26@EME. Switching to
-OVO704475MRE26@EME saves $307.96/year on Balanced, then costs $18.08 more on
-Set and forget. The suggested winter day changes from $3.45 to $5.13.
-Unconfirmed AGL access holds savings on the quote.
-[No grid resale](integration/offers/agl-rewards.test.ts).
-
-Set and forget drops AGL and Origin paid refills from suggestions. Four remain
-from six matches. Buy only. No spare solar source for resale.
-
-**Solar only · 5 / 5 → 5 / 4** — No battery strategy. SolarMax exports 52.34
-and 9.70 kWh directly. Against 704475, 704473 saves $281.2106/year with the
-test correction. [Withdrawing it](integration/home/reference.test.ts) holds the
-reference.
-
-Buy and sell tracks. Direct solar appears in the summer explanation. No stored
-sale comparison.
-
-**Neither · 4 / 4 in both** — No strategy or solar sales. Free 4 covers 4 and
-18.8 kWh of house use. The same 12 kWh outside free hours favours 704473 by
-$281.2106/year without needing a credit.
-
-Buy only. Winter highlights the house share of free hours. No stored sale
-comparison.
-
-[Identity tests](integration/home/reference.test.ts) protect exact suffixes,
-retailer mismatches, replacement bytes, expiry, unsupported postcodes, ties and
-pre-rounding subtraction. Controlled load Yes withholds savings even when the
-general-use pin has an annual estimate. Dated examples, managed subscriptions,
-circuit holds and excluded versions stay inspectable.
-
-[Import and circuit tests](integration/home/filters.test.ts) exercise
-[per-version matches](../src/home/pilot.md#import-and-circuit-filters), reasons
-for omissions, both Happy Hour import types, the unquoted AGL circuit,
-independent pins and empty results. With Time of use and Unsure, the four homes
-above start with **17, 13, 12 and 9 matching versions** respectively, including
-the quote where relevant.
-
-The [first-visit tests](integration/home/first-visit.test.ts) keep all 71 dated
-examples and both unsupported subscriptions outside that pool.
-
-[Kept choices and stars](../src/home/pilot.md#keeping-a-version-and-shortlisting)
-survive the battery-only reversal when supplied on each call.
-[Filter tests](../src/home/filters.test.ts) cover a conflicting circuit,
-restoration and an empty shortlist.
-[Replacement bytes](integration/home/reference.test.ts) do not inherit a star.
-The original page coupled some clicks. Keep starring and retaining independent.
-
-[Listed free hours](../src/home/pilot.md#listed-free-hours) narrow the
-[four visits](integration/home/first-visit.test.ts) to **6, 4, 4 and 4 plans**
-(12, 9, 9 and 9 versions) even with grid charging declined. All four homes can
-inspect Free 4, FOUR4FREE, SolarMax and Dodo. Both systems also match ZEROHERO
-and Flow 4Free. A [shortlisted quote](integration/home/filters.test.ts) outside
-the filter keeps its star and savings against the pinned Origin version.
-
-[Evening boost](../src/home/pilot.md#evening-boost) leaves **7 plans across 11
-versions** with both systems, even with stored sales declined.
-[Single rate](integration/home/filters.test.ts) narrows that to one Happy Hour
-version. The [other three homes](integration/home/first-visit.test.ts) clear
-the hidden filter and retain **6, 5 and 4 plans**. The same tests combine free
-hours, evening boost and the shortlist without losing the Free 4 pin or kept
-sibling.
-
-[No VPP](../src/home/pilot.md#no-vpp) keeps **9 plans across 17 versions** with
-both systems, including both ZEROHERO circuits and the separate quote.
-[The other three visits](integration/home/first-visit.test.ts) clear the hidden
-filter. The two managed subscriptions stay outside recurring matches.
-[Synthetic VPP mentions](integration/home/filters.test.ts) put the pin and
-saved alternatives outside the matches while preserving the exact reference,
-savings, kept choice, and stars.
-
-#### Selection and explanation review
-
-- [All 16 combinations](integration/home/recommendations.test.ts) reproduce the
-  [prototype action matrix](../design/prototype.md#why-these-plans-appear-by-default),
-  including the omitted plans. The [worker](worker/parity.mjs) repeats the matrix.
-  [Focused tests](../src/home/actions.test.ts) distinguish an unknown action
-  from an unused one, enforce two suggestions per retailer and twelve overall,
-  and retain exact choices. Matches and Shortlist recover idle plans even
-  when no suggestion remains.
-- [Picks and ordering](../src/home/ordering.test.ts) compare the same complete
-  rows for all three periods. The current key leads ties. Held rows still sort
-  by supported amounts.
-  [Changing the sort](integration/home/recommendations.test.ts) leaves
-  recommendations, picks, membership, and export comparisons unchanged.
-- [Export comparisons](integration/home/crossover.test.ts) protect the
-  shortlist, 1.60 kWh at 5 kW against ZEROHERO, no switch at 10 kW against
-  ZEROHERO, missing prices, and the shifted timer.
-  [Focused tests](../src/home/crossover.test.ts) protect tier crossings,
-  identical costs, two changes of lead, and a partially priced range.
-- The [consumer guide](../src/home/pilot.md#explaining-the-comparison) maps
-  returned keys to prices, actions, and caveats. A client can describe these
-  four decisions without repricing a tariff. The
-  [replacement checks](#other-scenario-groups) exercise navigation, search,
-  focus, keyboard, layout, and charts. The pilot lacks production bands and
-  arbitrary settings. The [national request](../src/national/request.ts)
-  supports demand, reserve, and export limits.
-
-#### Differences to retain
-
-The original page assumed one conditional Free 4 credit. The shared API holds
-stale credits unless corrected. The test correction is hypothetical.
-[Dodo](../src/home/recurring.md#dodo-solar-sharer) also uses a reviewed minimum
-where the page still holds the winter split. Dodo and Future X expiry checks
-can withhold annual amounts.
-
-These differences affect comparison membership. A retained version outside the
-filters stays available for inspection without adding an automatic suggestion
-for a different, idle sibling. Exact ties remain visible. The page can choose
-another pair automatically.
-
-The API holds an unavailable explicit pair, can truncate a curve at uncertain
-evidence and can withhold a comparison when the two clocks yield different
-physical limits. The API reports positive surplus at calculation precision even
-below the page’s 0.01 kWh display threshold.
-
-### Why the winter choice changes
-
-In the prototype, compare the two Free 4 versions with and without paid
-top-ups. Enter 5000, no solar, battery, blank capacity (32 kWh), Time of use.
-Unsure shows all four
-[exact revisions](../design/prototype.md#p8a3a-free-4-worked-case) and assumes
-no separate circuit. Turning off grid charging favours one paid rate. Restore
-charging. Yes shows general use only with expired circuit terms and no overall
-pick or charts. No leaves two selectable versions and two visible outside
-filters.
-
-| Winter day, no controlled load | Balanced | Set and forget |
-| --- | ---: | ---: |
-| 704473 · one paid rate | $5.13 | **$5.13** |
-| 704475 · cheaper top-ups | **$3.45** | $5.23 |
-
-The historical script checks the guide against independent arithmetic for all
-four
-supplies, including the general part of 704474 and 704476. Under the assumed 24
-kWh shared limit and 6 kW connection, heating and other use take 18.8 kWh in
-four hours. Charging takes 5.2 kWh, leaving `12 − 5.2 × 0.95² = 7.307` kWh to
-supply later. Add 188.23¢ supply on either general version and uplift purchases
-and supply by 10%.
-
-- One paid rate buys 7.307 kWh at 38.1¢ either way.
-- Balanced on 704475 buys `7.307 / 0.95²` kWh at 15.49¢. The panel explains the
-  8.1 kWh top-up and $1.68/day advantage.
-- Set and forget buys 4 kWh overnight at 29.59¢ and 3.307 kWh at 51.11¢. The
-  suggestion and seasonal bars switch for a 10¢/day advantage on 704473.
-
-**P9** reproduces this in
-[browser-free household tests](integration/offers/free4.test.ts), including the
-unrounded costs, unknown permission, vetoes, and circuit holds.
-[Worker parity](worker/parity.mjs) checks the same household results in Chromium. The
-[national winter reversal](../design/tariff-schedules.md#which-day-owns-the-overnight-load)
-uses a single 29.59¢ overnight price and buys only enough to cover the 3.307
-kWh peak shortfall.
-
-This gives $4.57 instead of $3.45. Set and forget still reverses the lead at
-$5.23 vs $5.13. The winter pick changes. The example grants no access to a
-tariff.
-
-### First comparison
-
-Historical walkthrough at `e4d50ff`. For the current comparison use the
-[component examples](../showcase/Comparison.stories.ts).
-
-Choose **5000**, **Yes**, and **Yes** or try the Adelaide example. Leave 10 kW
-solar and 32 kWh usable storage. Choose **Any** under Usage rates for Future X.
-In **Compare versions** keep Free 4’s cheaper top-ups without controlled load
-(OVO704475MRE26@EME). Choose **Add my current plan → GloBird → Use ZEROHERO**
-without controlled load (GLO1127666MRE2@EME).
-
-With Balanced, the [pilot offers](../audit/sapn/pilot.md),
-[AGL and Origin](../design/prototype.md#agl-and-origin-evening-exports), and
-[additional Adelaide cases](../design/prototype.md#expanded-adelaide-selection)
-give these indicative results at the suggested settings.
-
-| Plan | Summer day | Winter day | Annual example vs ZEROHERO |
-| --- | ---: | ---: | ---: |
-| GloBird ZEROHERO | $0.36 | $2.13 | Current |
-| CovaU SolarMax | $1.01 credit | $1.96 | Save $281 |
-| OVO Free 4 | $1.68 | $2.44 | Pay $296 more |
-| Future X Anytime | $0.63 | $4.00 | Pay $390 more |
-| Origin Battery Earner | $0.99 credit | $3.45 | Save $4 |
-| AGL Battery Rewards | $0.70 credit | $3.00 | Save $33 |
-| Dodo Solar Sharer | $1.41 | $2.26 | Pay $214 more |
-| AGL Standing Offer | $1.80 | $4.04 | Pay $612 more |
-| GloBird FOUR4FREE | $1.10 | $2.51 | Pay $202 more |
-| Flow Power 4Free | Unknown | Unknown | Wholesale adjustment |
-| Flow Power Happy Hour | Unknown | Unknown | Wholesale adjustment |
-
-SolarMax leads under Set and forget and Balanced. With Maximise earnings the
-AGL quote edges ahead by about $2/year, small enough that a change in rates or
-export access could reverse the order. Each summer example day can deliver 28.5
-kWh above reserve from a full battery. After 12 kWh of evening and overnight
-demand, Balanced proposes selling 8.25 kWh. SolarMax earns 15¢ for each kWh but
-gives up a 5¢ daytime credit on about 1.11 kWh to deliver it. ZEROHERO gives up
-no daytime credit and earns 10¢ if eligible.
-
-**Try 4 kW solar** with the same battery. With FOUR4FREE now included, its
-annual example leads at $704 under Set and forget and $661 under Balanced. The
-original pair still switches. Keep ZEROHERO as current, star OVO Free 4 and
-choose Shortlist. Set and forget favours Free 4 ($749/year) over ZEROHERO
-($762).
-
-Balanced sells about 2.36 kWh on an average summer evening on ZEROHERO,
-bringing its annual example to $719 against $748 for Free 4. Switch off the $1
-reward to test that dependence. Clear the shortlist filter to compare
-FOUR4FREE’s $1.94 winter day with Free 4’s $2.08.
-
-**Try 5 kW solar** for a close summer decision. SolarMax leads below 1.60 kWh
-offered per evening and ZEROHERO above it. Tap the chart or use the arrow keys.
-At 10 kW the extra daytime credit keeps SolarMax ahead throughout. The graph
-varies each month's proposed share together and shows the weighted average kWh
-offered. Actual sales differ by plan.
-
-Recalculate at each monthly bend where daytime exports are displaced or
-ZEROHERO's 15 kWh incentive runs out. The 10 kW ceiling keeps solar sales in
-the three-hour window within SolarMax's first 30 kWh.
-
-#### Suggestions by strategy
-
-With 5000, blank sizes, Unsure and no pin, compare suggested plans with all
-matches. [Pilot tests](integration/home/recommendations.test.ts) repeat the
-[prototype selection](../design/prototype.md#p8a3c-household-action-review).
-The default nine include six free windows and seven timed exports. Any shows
-eleven plans with nine annual estimates. Single rate gives both flat plans and
-the single-rate Happy Hour variant. Exclude the pin and outside-filter choices
-from counts.
-
-| Home | Strategy | Time of use | Any |
-| --- | --- | --- | --- |
-| Solar and battery | Balanced or Maximise earnings | 9 of 9 | 11 of 11 |
-| Solar and battery | Set and forget | 8 of 9 | 10 of 11 |
-| Battery only | Balanced or Maximise earnings | 6 of 6 | 7 of 8 |
-| Battery only | Set and forget | 4 of 6 | 5 of 8 |
-| Solar only | Direct use and export | 5 of 5 | 7 of 7 |
-| Neither | Household use | 4 of 4 | 5 of 6 |
-
-### Regional household mapping
-
-These checks use historical `regional-5` files. Keep them separate from
-national worker assertions.
-
-[Four visits across four networks](integration/home/regions.test.ts) open the
-[sample files](fixtures/regions.ts) locally. The Adelaide result retains all 92
-revisions, the separate quote, starred shortlist, correction experiment, picks,
-and savings. The other files give dated general-use decisions only. Keep their
-rows visible even with no recurring suggestions. Use
-[the regional facts](../audit/discovery/regional.md) to explain why.
-
-| Home | Ausgrid 2000 | AusNet 3075 | Energex 4000 |
-| --- | --- | --- | --- |
-| Solar and battery | 9.1364 kWh refill | 10.3164 kWh refill | Solar surplus prevents simultaneous refill |
-| Battery only | 3.9 kWh refill | 3.9 kWh refill | 3.9 kWh refill |
-| Solar only | 1.62 kWh house | 5.16 kWh house | No midday grid demand |
-| Neither | 14.1 kWh house | 14.1 kWh house | 14.1 kWh house |
-
-These are conditional first-tier quantities on 12 June 2027, using the reviewed
-standing period, 4.7 kW load, and the nearest illustrated capital city. No
-battery means no refill. Declining charging keeps the house share. The second
-AusNet row is a disputed market claim. Its original price, missing unit, and
-hardware limit remain inspectable with no free split.
-
-The [split postcode check](../src/home/regions.test.ts) needs a network choice
-at 2250 even though only Ausgrid has a file. Exact keys change between 2000 and 2250.
-A move from SA to NSW retains the old reference as unavailable, excludes saved
-keys, and holds the explicit export pair. Returning to SA recovers the same
-$296.27 quote saving and 10.29 kWh summer switch.
-
-The [worker](worker/parity.mjs) repeats the visits offline, including the move,
-return, and Victorian veto. The
-[national visits](helpers/australian-journeys.ts) exercise network selection.
-These visits cannot establish household comprehension.
-
-The [offline refresh](worker/regional-refresh.mjs) uses a synthetic Ausgrid standing
-timer at 2250. Starting at 11 am instead of noon allows 3.9 instead of 2.6 kWh.
-Battery access remains unknown. A correctly hashed refresh with a missing unit
-fails. The same worker can still decline charging on the older, now stale
-release and retain the 14.1 kWh house share.
-
-A subsequent release withdraws the saved key. Lookup finds a newer revision
-under the same ID while the reference reports `missing-revision` and the old
-star remains unavailable. An invented postcode changes from unsupported to a
-known network without plans. The Ausgrid file and household result stay
-identical.
-
-For an open-ended synthetic revision the same worker carries the 24 kWh June
-example across local midnight. A failed July refresh leaves current kWh held. A
-separately reviewed fictional 30 kWh successor changes the current shared
-allowance only. The old observation stays stale and permission remains unknown.
-
-The [Adelaide refresh](worker/adelaide-refresh.mjs) runs in that same
-[regional worker](worker/region-worker.mjs), separately from the frozen pilot and
-trace exercises. With both systems, compare a synthetic SolarMax revision
-against the quote, using ZEROHERO as the current plan. The quote leads by $1.89
-a year. A rehashed 10¢ supply substitution fails and the earlier stale file
-still accepts a free-hours edit. A reviewed synthetic 20¢ daily reduction plus
-the illustrative 10% uplift changes annual savings by $80.30. Select the new
-key explicitly to see it win. The summer crossover moves from 10.29 to 11.71
-kWh. Neither stars nor kept versions move to it automatically. Move to Sydney
-and return before withdrawing the synthetic offers. The separate battery-only
-visit gives 3.9 kWh under the new conditional daily tier.
+- Check [full worker replies](worker/australia.mjs) against Node and
+  [independent answers](helpers/australian-gaps.ts). The page exercises
+  only the visible result.
+- Check [recovery, privacy, and accessibility](browser.md#finding-a-failure)
+  separately, including stale replies, withdrawal, missing prices, tied
+  ranges, and labels on small screens.
+- Keep the [earlier pilot, prototype, and regional cases](historical-comparisons.md)
+  separate. The [original twelve](../audit/national/editions.md#regional-measures)
+  support no annual prices. The retired TypeScript page is at `6d7708f`.
+- Emulation cannot establish unaided shortlist time. The owner chose
+  [informal feedback](../ROADMAP.md#household-observation). Verify the
+  [release candidate](../review/release-readiness.md#household-acceptance)
+  on actual devices, including conditions, coverage limits, and credits.

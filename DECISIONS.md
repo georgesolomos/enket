@@ -170,7 +170,7 @@ Two separate decisions use the same number.
 The modelling target cannot predict a real bill from ownership and
 postcode. A larger gap gives no confidence guarantee. Keep missing
 amounts held. Preserve exact ties, order, and crossover calculations.
-In the [Battery Rewards and SolarMax example](test/plan-comparison.md#p9-household-api-mapping),
+In the [Battery Rewards and SolarMax example](test/historical-comparisons.md#p9-household-api-mapping),
 a $1.89 gap is close. The summer export crossover and winter advantage
 still help the household choose a routine.
 

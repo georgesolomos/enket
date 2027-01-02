@@ -36,7 +36,7 @@ one choice.
 
 The prototype curated suggestions by household action and limited offers per
 retailer. See the
-[historical selection cases](../test/plan-comparison.md#suggestions-by-strategy).
+[historical selection cases](../test/historical-comparisons.md#suggestions-by-strategy).
 Current [national matching](../src/national/access.ts) preserves exact versions
 and incomplete offers.
 
@@ -64,7 +64,7 @@ note on one version. The current catalogue carries no such field. See the
 
 ## First comparison
 
-The [worked Adelaide comparison](../test/plan-comparison.md#first-comparison)
+The [worked Adelaide comparison](../test/historical-comparisons.md#first-comparison)
 records the annual and summer reversals at `e4d50ff`. The older fixed-flow
 comparison at `5d40d1a` assumed unchanged daytime exports and crossed at 4.86
 kWh.
@@ -72,7 +72,7 @@ kWh.
 ## P8a.3d worked journeys
 
 The
-[four household cases](../test/plan-comparison.md#p9-household-api-mapping)
+[four household cases](../test/historical-comparisons.md#p9-household-api-mapping)
 cover the blank first visit, close seasonal choice, and unpriced current plan.
 The [historical review](../audit/p8b.md) records the Free 4 correction
 experiment.
@@ -137,13 +137,13 @@ distinguish them. When both flat plans match without exports, show Future X
 first. With exports, contrast 3¢ and 0¢. Keep AGL Standing accessible. No
 weekend routine, VPP event, or genuinely low fixed charge fills the remaining
 gaps. See
-[counts by strategy](../test/plan-comparison.md#suggestions-by-strategy).
+[counts by strategy](../test/historical-comparisons.md#suggestions-by-strategy).
 
 ### Evidence and assumptions
 
 The [pilot calculations](../src/home/recurring.md#worked-recurring-comparisons)
 explain the clocks, tier assumptions, limits, and prices. Preserve the
-[intentional differences](../test/plan-comparison.md#differences-to-retain).
+[intentional differences](../test/historical-comparisons.md#differences-to-retain).
 The page prices SolarMax locally and leaves Dodo’s missing controlled allowance
 unresolved. Flow’s 35.581818¢ estimate assumes 5 kW solar and 12.5 kWh storage.
 Actual imports depend on monthly adjustments against five-minute wholesale
@@ -182,7 +182,7 @@ is $1.673/day, peak 53.6¢, and other imports 30¢. The
 
 ## P8a.3a Free 4 worked case
 
-The [winter reversal](../test/plan-comparison.md#why-the-winter-choice-changes)
+The [winter reversal](../test/historical-comparisons.md#why-the-winter-choice-changes)
 explains why the first suggestion follows the preset. With Unsure prefer
 general supply. Within a circuit compare annual costs before rounding, then
 supported winter general use. If neither is available, show the version for

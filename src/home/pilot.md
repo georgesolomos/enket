@@ -119,7 +119,7 @@ Results use decimal strings with at most 12 places.
 ## Explaining the comparison
 
 A client can explain the
-[four journeys](../../test/plan-comparison.md#p9-household-api-mapping) from
+[four journeys](../../test/historical-comparisons.md#p9-household-api-mapping) from
 one local result. Use exact keys throughout. Never match by plan title.
 
 **What can I inspect?** — Start with `coverage`, then `comparison.displayKeys`
@@ -196,7 +196,7 @@ SolarMax.
 Confirm the address quote, clock, export rights, and reward access before
 relying on a $1.89 margin. With Happy Hour current, a possible $5.40 summer
 credit still leaves adjusted imports and the offer end unresolved. See the
-[four journeys and remaining gaps](../../test/plan-comparison.md#p9-household-api-mapping).
+[four journeys and remaining gaps](../../test/historical-comparisons.md#p9-household-api-mapping).
 
 ### Four first visits at 883fd6d
 
@@ -205,7 +205,7 @@ credit still leaves adjusted imports and the offer end unresolved. See the
 test-only credit correction. The annual pick compares general-use Free 4
 versions only. The examples assume 10 kW of solar and 32 kWh of usable battery
 capacity where owned. Both battery homes start on Balanced.
-[Changing strategy](../../test/plan-comparison.md#why-the-winter-choice-changes)
+[Changing strategy](../../test/historical-comparisons.md#why-the-winter-choice-changes)
 can reverse the winter choice. The [quote](recurring.md#agl-battery-rewards)
 has separate equipment and access checks.
 

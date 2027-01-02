@@ -14,7 +14,7 @@ before inspecting the [strategy](#national-strategy-examples) or
 ## Static regional sample
 
 The
-[household mapping](../../test/plan-comparison.md#regional-household-mapping)
+[household mapping](../../test/historical-comparisons.md#regional-household-mapping)
 covers four networks. The [portable release](../../test/fixtures/regions.ts)
 exercises the P11a local contract. Only the clock, postcode, and ownership are
 required for a first comparison on a unique network. Supply the decision
