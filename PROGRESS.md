@@ -1,20 +1,20 @@
 # Enket · current work
 
-**2 January 2027 UTC · P13e.7 results guide · Private comparison only**
+**2 January 2027 UTC · P13e.7 privacy wording · Private comparison only**
 
 ## Checkpoint
 
-From `4b599ef`. [How do I read my results?](site/ui/HowItWorks.svelte)
-explains annual picks and daily seasonal estimates. The cheapest summer
-plan can cost more over the year. Check eligibility, read Buy and Sell
-rates on the timeline, then compare starred plans against the current
-plan. A different battery routine can change the choice.
+From `07ff38b`. [How Enket works](site/ui/HowItWorks.svelte) explains
+local comparison, automatic storage, and the project’s open-source purpose.
+On a shared browser, Forget this home clears the record. Following an
+Energy Made Easy link shares the postcode and plan ID with that site.
+No storage, request, calculation, or catalogue changes.
 
-Guide wording and heading check only. Reviewed against the interface.
-Formatting, diff review, site build, release checks, and all four phone
-guide cases passed. Skipped broader suites and private replays per owner
-preference. No calculation, storage, catalogue, or preview changes.
-Preserve separate retailer component and test edits.
+Checked the copy against storage and request behaviour. The first phone
+run exposed a line break in the revenue sentence. Updated the wording
+check to ignore wrapping. All four focused phone cases, site build,
+and release checks passed. Skipped broader suites and private replays
+per owner preference. Preserve concurrent retailer component and test edits.
 
 ## Next steps
 

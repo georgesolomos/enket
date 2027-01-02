@@ -16,7 +16,7 @@ test('The guide opens offline and preserves a partly entered home', async ({ pag
     'How does Enket estimate my bill?',
     'What makes Enket different?',
     'How do I read my results?',
-    'Do you store any of my data?',
+    'How does Enket protect my privacy?',
   ])
   await expect(guide.locator('details[open]')).toHaveCount(0)
   await expect(guide.getByRole('listitem')).toHaveText([
@@ -95,14 +95,15 @@ test('The guide opens directly and reloads without requesting a catalogue', asyn
   await expect(page.getByRole('heading', { name: 'How Enket works' })).toBeVisible()
   const guide = page.getByRole('main')
   await expect(guide).toContainText('Fictional example')
-  await expect(guide.getByText('Yes, in your browser.')).toBeVisible()
+  await expect(guide.getByText('Your household data stays on your device.')).toBeVisible()
+  await expect(guide.getByText('Your browser remembers your last home.')).toBeVisible()
   await expect(guide.getByText('Forget this home')).toBeVisible()
   await expect(guide.getByText(/that site receives your postcode and the plan ID/)).toBeVisible()
   await expect(guide.getByRole('link', { name: 'open source' })).toHaveAttribute(
     'href',
     'https://github.com/georgesolomos/enket',
   )
-  await expect(guide.getByText(/no plans to earn revenue/)).toBeVisible()
+  await expect(guide.getByText('We have no plans to earn revenue from it.')).toBeVisible()
   await accessible(page)
   expect(site.requests.some((request) => request.path.startsWith('/v1/'))).toBe(false)
   await page.getByRole('link', { name: 'Compare plans' }).first().click()

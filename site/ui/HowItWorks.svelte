@@ -101,26 +101,29 @@
     plan still wins.
   </p>
 
-  <h2>Do you store any of my data?</h2>
+  <h2>How does Enket protect my privacy?</h2>
   <p>
-    <strong>Yes, in your browser.</strong> Enket automatically saves your last home, settings,
-    rates, and shortlist. This includes your answers about a Seniors Card and charging an EV at
-    home. Anyone using this browser can see them. Choose <strong>Change home</strong> to edit your
-    details or
-    <strong>Forget this home</strong> to clear them.
+    <strong>Your household data stays on your device.</strong> Enket compares plans in your browser. Our
+    server can see which regional plan file you download, but it never receives your postcode, electricity
+    usage, solar capacity, or battery settings. You don’t need an account, and we don’t use analytics
+    to track your behaviour.
   </p>
   <p>
-    Enket recalculates prices on your device when you return. Our server can see which regional plan
-    file you download. It doesn’t receive your postcode, equipment details, or electricity use.
-    Sharing the page address won’t share your saved home.
+    <strong>Your browser remembers your last home.</strong> It automatically saves your settings,
+    rates, and shortlist, including your answers about a Seniors Card and charging an EV at home.
+    Anyone using this browser can see them. Choose <strong>Change home</strong> to edit your details
+    or <strong>Forget this home</strong> to clear them.
   </p>
   <p>
-    If you follow a link to Energy Made Easy, that site receives your postcode and the plan ID. Your
-    usage and equipment details stay here.
+    Sharing the page address won’t share your saved home. If you follow a link to Energy Made Easy,
+    that site receives your postcode and the plan ID. Your usage and equipment details stay here.
   </p>
   <p>
-    Enket is <a href="https://github.com/georgesolomos/enket" rel="noreferrer">open source</a>. We
-    have no plans to earn revenue from it.
+    <strong>
+      Enket is <a href="https://github.com/georgesolomos/enket" rel="noreferrer">open source</a>
+      and has no commercial agenda.
+    </strong> We built it to help Australian households make better electricity decisions. We have no
+    plans to earn revenue from it.
   </p>
 
   <details>
