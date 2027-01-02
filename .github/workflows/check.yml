@@ -39,7 +39,42 @@ jobs:
       - *checkout
       - *node
       - run: npm ci
+      # All nine Chromium jobs read the same packages. Only worker saves
+      # them. Firefox and WebKit each have a separate set of dependencies.
+      - &key
+        id: packages
+        name: Identify the runner image and Playwright version
+        run: |
+          version=$(node -p "require('playwright-core/package.json').version")
+          echo "key=apt-$ImageOS-$ImageVersion-$RUNNER_ARCH-$version-${{ matrix.browser || 'chromium' }}" >> "$GITHUB_OUTPUT"
+      - &restore
+        uses: actions/cache/restore@v6
+        id: apt
+        continue-on-error: true
+        with:
+          path: ~/.cache/enket-apt
+          key: ${{ steps.packages.outputs.key }}
+      - &reuse
+        name: Reuse Ubuntu packages
+        continue-on-error: true
+        if: steps.apt.outputs.cache-hit == 'true'
+        run: sudo cp ~/.cache/enket-apt/*.deb /var/cache/apt/archives/
       - run: &chromium npx --no playwright install --with-deps --only-shell chromium
+      - &collect
+        id: collect
+        name: Collect Ubuntu packages
+        continue-on-error: true
+        if: steps.apt.outputs.cache-hit != 'true' && matrix.browser != 'chromium'
+        run: |
+          mkdir -p ~/.cache/enket-apt
+          cp /var/cache/apt/archives/*.deb ~/.cache/enket-apt/
+      - &save
+        uses: actions/cache/save@v6
+        continue-on-error: true
+        if: steps.collect.outcome == 'success'
+        with:
+          path: ~/.cache/enket-apt
+          key: ${{ steps.packages.outputs.key }}
       - run: npm run test:browser
 
   browser:
@@ -66,10 +101,15 @@ jobs:
       - *checkout
       - *node
       - run: npm ci
+      - *key
+      - *restore
+      - *reuse
       - if: matrix.browser == 'chromium'
         run: *chromium
       - if: matrix.browser != 'chromium'
         run: npx --no playwright install --with-deps ${{ matrix.browser }}
+      - *collect
+      - *save
       - run: npm run test:site -- ${{ matrix.projects }}
       - uses: actions/upload-artifact@v6
         if: failure()
@@ -91,6 +131,9 @@ jobs:
       - *checkout
       - *node
       - run: npm ci
+      - *key
+      - *restore
+      - *reuse
       - run: *chromium
       - run: npx --no playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@v6
