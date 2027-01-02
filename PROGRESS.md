@@ -1,26 +1,27 @@
 # Enket · current work
 
-**2 January 2027 UTC · Static checks stage 2 passed locally · Private comparison only**
+**2 January 2027 UTC · Static checks stage 3 passed locally · Private comparison only**
 
 ## Checkpoint
 
-From `11d799d`, restored [automated warnings](TESTING.md#readability-review)
-above 20 with owner approval to reduce noise. Manual review stays above 15.
-Compared both reports by location and score. All 23 functions above 20
-and three nested ternaries remain. Only the 80 scores from 16 to 20 dropped.
+From `96d8779`, both formatting commands share the Prettier targets in
+[package.json](package.json). The initial check flagged only site/index.html.
+The write command covered exactly 741 expected files and only reformatted
+the inline body rule. No change to layout values or household decisions.
+Checked editor defaults on code and configuration, plus exclusions for
+evidence, private files, design prototypes, and generated output.
 
-Both reviews remain advisory. Production src/ had no floating or misused
-promise warnings. The earlier scratch refresh triggered both checks when
-discarded and when used as a condition before resolving. Removed the example.
+`mise exec -- npm run check:coverage` passed static checks, 2,304 Node tests,
+99.42% lines, 95.31% branches, and four probe examples. Storybook built.
+Format check passed again after excluding private paths from editor settings.
+Chromium initially closed on launch in the workspace sandbox. With browser
+access, the site build, release checks, and all 260 site tests passed.
+No shared UI or behaviour changes, so no showcase suite or private replay.
+Awaiting stage 4 approval.
 
-Both reviews ran. Prettier passed on the changed Oxlint configuration.
-`mise exec -- npm run check` passed static checks, 2,304 Node tests,
-and four probe examples. Tooling only, so no coverage, browser suites,
-or private replays. Awaiting stage 3 approval.
-
-Stage 1 (`7074c2d`) caught five scratch errors across explicit `any`,
-compiler suppressions, and unused lint disables. The corrected example
-passed and was removed. No existing violations or household changes.
+Earlier stages caught five scratch lint errors and two promise mistakes.
+Removed the examples. Both [reviews](TESTING.md#type-aware-lint-review)
+remain advisory. Manual complexity review starts above 15, warnings above 20.
 
 At `eb16c08`, the [overnight study](audit/market/overnight.md) showed
 why a 5024 household might change plans. With 10 kW solar, 32 kWh usable,
@@ -43,13 +44,12 @@ Preserve selectors and the preview.
 
 > Continue [Tighten static checks](ROADMAP.md#tighten-static-checks).
 > Report each stage and wait for owner approval before implementing it.
-> For stage 3, inspect package.json, Prettier settings, and tracked files.
-> Share formatting targets, include maintained configuration and site HTML,
-> and align editor defaults. Protect evidence, generated files, and private
-> inputs. Stage 4 checks TypeScript entry points, browser boundaries, and
-> CI parity so routine edits preserve household comparisons. No private
+> For stage 4, first compare maintained entry points with the TypeScript
+> projects and inspect [browser boundaries](test/integration/engine/boundary.test.ts).
+> Close small gaps that could affect a household comparison. Verify local
+> and CI parity in package.json and .github/workflows/check.yml. No private
 > inputs needed. Keep both reviews advisory. Retain scratch failure evidence,
 > document exceptions, run [applicable checks](TESTING.md#running-the-checks),
-> and commit each approved stage locally. Stop at roadmap acceptance and
-> hand over to P13e.7. No bulk rewrites, household or catalogue changes,
-> hosting, publication, or push.
+> and commit locally. Stop at roadmap acceptance and hand over to P13e.7.
+> No bulk rewrites, household or catalogue changes, hosting, publication,
+> or push.

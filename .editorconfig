@@ -1,0 +1,19 @@
+root = true
+
+[{*.ts,*.mjs,*.js,*.svelte,*.css,*.html,package.json,.prettierrc.json,.oxlintrc*.json,tsconfig*.json,check.yml}]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+indent_style = space
+indent_size = 2
+max_line_length = 100
+trim_trailing_whitespace = true
+
+[{.enket,.enket-backups,audit/raw,design,dist,showcase/generated}/**]
+charset = unset
+end_of_line = unset
+insert_final_newline = unset
+indent_style = unset
+indent_size = unset
+max_line_length = unset
+trim_trailing_whitespace = unset

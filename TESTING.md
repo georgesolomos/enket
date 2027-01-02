@@ -218,8 +218,14 @@ exclusive tests. Coverage includes unloaded TypeScript in `src/`, excluding
 tests and specs. Lines and branches each need 90% overall. Functions are
 informational. Review gaps by household risk.
 
-Use `mise exec -- npm run format` to apply formatting. Lint and both Svelte
-workspaces fail on warnings. See [editor diagnostics](test/browser.md#typescript-and-svelte).
+Use `mise exec -- npm run format` to apply formatting or `mise exec -- npm run format:check`
+to check it. Both use the `prettier` script in [package.json](package.json).
+Add maintained code, site HTML, and configuration there. Keep source
+evidence, private files, generated output, and the design prototype outside
+the list. [Editor defaults](.editorconfig) follow [Prettier](.prettierrc.json).
+
+Lint and both Svelte workspaces fail on warnings. See
+[editor diagnostics](test/browser.md#typescript-and-svelte).
 
 [Oxlint](.oxlintrc.json) rejects explicit `any`, unused lint disables,
 `@ts-ignore`, `@ts-nocheck`, and unexplained `@ts-expect-error` directives.
