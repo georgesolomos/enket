@@ -243,23 +243,17 @@ export function activities(
   return days
 }
 function deliver(rows: Flow[], available: bigint) {
-  const total = rows.reduce((n, x) => n + x.deliverable, 0n)
-  if (!total) return available
-  const used = min(total, available)
-  // Round cumulative delivery once so splitting a row does not lose energy.
-  let demand = 0n
-  let delivered = 0n
   for (const row of rows) {
-    demand += row.deliverable
-    const cumulative = used === total ? demand : (used * demand) / total
-    row.served = cumulative - delivered
-    delivered = cumulative
+    row.served = min(available, row.deliverable)
+    available -= row.served
     row.house -= row.served
   }
-  return available - used
+  return available
 }
-/** Spread a finite discharge evenly over the same elapsed minutes as
- * demand. Adding an unrelated Sell boundary cannot move Buy energy. */
+
+/** Supply the house in elapsed order up to the inverter limit. Later
+ * consumption cannot reserve energy before an earlier shortfall.
+ * Carry only the unused delivery budget into the next morning. */
 export function serve(today: Activity, next: Activity) {
   const { solarCharge, afterCharge } = today.day
   const charged = today.rows.reduce((n, x) => n + x.charge, solarCharge - afterCharge)

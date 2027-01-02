@@ -302,6 +302,15 @@ enter totals from an energy app. They lose the ability to isolate an
 unusual time of use. Keep estimates conditional and compare identical
 demand across plans. No new appliance scheduling or meter history input.
 
+**2 January 2027 · Use available charge in clock order.** The earlier
+proportional allocation kept each period independent of tariff splits.
+It could buy at 8 pm while saving energy for 11 pm. In the
+[SA study](audit/market/evening-use.md#the-8-pm-boundary) that lost a
+daily reward. Serve each interval up to its inverter limit until the
+available charge runs out. This can leave dearer purchases later.
+Keep the same reserve, refill, and sale rules on every plan. No forecast
+of when an individual controller decides to discharge.
+
 **Count overnight needs once.** The daily total includes typical overnight
 heating and cooling. Protect the minimum charge, then allow for later
 household demand before selling stored solar. Keep the charge floor

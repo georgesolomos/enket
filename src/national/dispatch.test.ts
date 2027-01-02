@@ -308,7 +308,12 @@ it('keeps the house first in a free window and separates late use from the eveni
   const june = days.find((d) => d.activity.date === '2027-06-05')!
   assert.equal(quantity(june.buys.freeHouse!), '3.439')
   assert.equal(quantity(june.buys.freeCharge!), '20.561')
-  assert.ok(june.buys.night! > 0n)
+  // 20.561 × 0.9025 less 10.943 kWh before midnight leaves
+  // 7.6133025 kWh. The next 6.7 kWh through 8 am is covered.
+  assert.equal(june.buys.night, 0n)
+  const morning = days.find((d) => d.activity.date === '2027-06-06')!.activity
+  assert.equal(quantity(morning.opening), '7.6133025')
+  assert.equal(quantity(morning.rows.find((x) => x.from === 480)!.house), '0.7016975')
   assert.equal(june.buys.peak, 0n)
   assert.equal(aud(june.buys.reward!), '1')
   const small = dispatch({ ...s, usableKWh: 7, reserveKWh: 0 }, plan(free), date, terms)

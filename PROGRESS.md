@@ -4,6 +4,20 @@
 passed locally. [P13e.3 · Controlled loads and supply](#next-steps)
 is next. The comparison remains private.**
 
+## Evening use and SA battery estimates
+
+**2 January 2027 UTC · from caefe2d.** Use available charge in clock
+order across plans. A busy 8 kWh June example in 5024 can now get
+through 9 pm before buying. The [study](audit/market/evening-use.md)
+remains a dated comparison. The Canberra check now verifies the
+independent 7.6133025 kWh carry and the first shortfall after 8 am.
+
+Node 26 via mise passed check and coverage with 2,256 tests each.
+The old overnight assertion failed before the update. All 18
+ledgers retained their annual picks. Prices changed for 2,480 local
+comparisons with both systems. Worker checks, sensitivity, and SA
+ZEROHERO follow. Concurrent App edits excluded. No publication.
+
 ## P8–P12 replay files
 
 **2 January 2027 UTC · from 23388a3.** Kept p8a3, p10-workload,
@@ -1350,27 +1364,16 @@ Local verification grants no authority to publish.
 
 ## Next steps
 
-> Complete [P13e.3](ROADMAP.md#p13e3-controlled-loads-and-supply-charges).
-> Help a household with off-peak hot water decide whether changing plans
-> still saves money. First replay the [missing circuit fee](audit/market/counts.md#which-daily-charge-is-missing)
-> against an explicit zero and a positive fee. Inspect src/ingest/compile.ts,
-> src/ingest/controlled.ts, and src/national/recurring.ts. Use
-> .enket/p132/baseline.json with .enket/p132/candidate/store and ledger,
-> .enket/market-jan01, .enket/owner-plans.json, and
-> .enket/nation/confirmed.json. Preserve all inputs and the original
-> market baseline. Use fresh private destinations.
->
-> Check current primary schedules for main, circuit, and meter fees,
-> dates, operating days, and hours. Vary circuit selection and overnight
-> allocation separately at fixed demand. Keep supported usage visible
-> where a missing term prevents a whole-home amount. Reconcile the
-> original 1,294 potential gains for homes with both systems.
->
-> Retain the combined ledger. Verify independent examples, separate No
-> and Yes outcomes on every supply for all four homes, unsupported
-> circuits, losses, gains, changes of pick, offline edits, file sizes,
-> and dense timings. Follow [Testing](TESTING.md#running-the-checks)
-> locally and commit each milestone with handover updates. Stop at
-> P13e.3 acceptance or documented evidence barriers after independent
-> work. No new controls, assumed free circuits, wholesale pricing,
-> later phases, activation, hosting, publication, or push.
+> Finish the approved follow-up to [P13e.2](ROADMAP.md#p13e2-battery-incentives-vpps-and-zerohero).
+> Help a household in 5024 compare evening demand and self-managed
+> ZEROHERO. First check the chronological replay in
+> .enket/scratch/evening/chrono with .enket/catalogues/f88605ec.
+> Test close choices using the heating and cooling shares in
+> .enket/household-use/day.json and src/national/demand.ts. Implement
+> the conditional January SA estimates with src/ingest/market.ts and
+> src/national/dispatch.ts. Use .enket/market-baseline.json and
+> market-jan01. Verify all four homes, price boundaries, private ledgers,
+> and offline edits. Run [checks](TESTING.md#running-the-checks) and
+> commit milestones locally. Keep event income, assumed consent, new
+> controls, later phases, publication, and push out of scope. Stop after
+> the reviewed local comparison and restore the P13e.3 handover.

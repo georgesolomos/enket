@@ -223,7 +223,9 @@ On clock-change nights, spread the 00–04 budget over the actual elapsed
 minutes. Other regional nights keep each hour's share.
 
 [Dispatch](dispatch.ts) reserves solar and free energy for 16–20, then
-for later demand. With a regional profile, serve 20–24 and carry the
+for later demand. [Serve each interval](activity.test.ts) in time order.
+An empty battery can leave a shortfall at a later, higher rate. With
+a regional profile, serve 20–24 and carry the
 remaining allocation into the next morning until the first solar surplus
 or 10 am, whichever comes first. Allow grid refills from that point
 until 16:00. This single daily cycle can miss an earlier cheap refill.
