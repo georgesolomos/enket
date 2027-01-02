@@ -204,6 +204,13 @@ tiers, conflicting free hours and caps, additional fees, and recurring
 discounts. Confirm supply boundaries, clocks, and generation before
 assigning a city. Separate one-off credits from ongoing costs.
 
+For the [Ausgrid ENGIE offers](#compare-similar-engie-offers), verify
+whether 100% GreenPower is compulsory for each revision. Reconcile the
+$1/week tier with the 14.28¢/day description. Test the
+[fee rule](src/ingest/conditions.ts) against both formats. Count a
+compulsory charge once, explain an optional charge, and withhold the
+affected total if unresolved.
+
 Check demand units, intervals, resets, expiry, and successor terms.
 Apply straightforward supported rules. Keep ambiguous amounts held.
 Bring evidence of a widespread change in household choices to the owner
@@ -246,6 +253,25 @@ Group a retailer’s genuinely identical tariffs only after checking supply,
 usage, allowances, discounts, restrictions, and export terms. The two
 Origin Battery Earner controlled-load tariffs in 5024 have matching main
 price bars, but their circuit rates differ. Keep them separate.
+
+###### Compare similar ENGIE offers
+
+**Does GreenPower change my bill if I have solar without a battery?**
+Replay the 1 January 2027 Ausgrid records for NSW. Everyday
+(`ENG1229676MRE1@EME`) and both GreenPower offers
+(`ENG1229265MRE2@EME` and `ENG1229177MRE2@EME`) share usage, supply,
+discount, and solar export rates. All three displayed $846.76 a year.
+Everyday alone lists a possible $3.25 Australia Post counter payment fee.
+
+**Pass when** one expandable ENGIE result shows Everyday and the
+GreenPower alternative with the [verified charge or uncertainty](#p13e5-remaining-national-pricing-coverage) visible before
+expansion. Show the two matching GreenPower versions together. Keep
+payment conditions visible and move long IDs into expanded details.
+Search by ID must reveal the exact version for starring, shortlisting,
+matching a bill, and opening Energy Made Easy. Keep different tariffs
+separate even when annual estimates tie.
+
+###### Catalogue wording and access
 
 Replace the [blanket catalogue labels](ARCHITECTURE.md#catalogue-wording)
 and the fixed coverage value in the snapshot and comparison. Distinguish

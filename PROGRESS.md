@@ -4,6 +4,15 @@
 passed locally. [P13e.3 · Controlled loads and supply](#next-steps)
 is next. The comparison remains private.**
 
+## Comparing similar ENGIE offers
+
+**2 January 2027 UTC · planned from 31fb399.**
+Added an [Ausgrid solar-only case](ROADMAP.md#compare-similar-engie-offers)
+to P13e.7. Compared the three archived contracts and checked the daily
+fee rule. P13e.5 still needs to confirm whether the weekly charge applies.
+Reviewed the diff and links. No runtime checks for this planning change.
+Separate supply and pricing edits remain outside this commit.
+
 ## Choosing retailers and returning later
 
 **2 January 2027 UTC · planned from c348d1b.**
