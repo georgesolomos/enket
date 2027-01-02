@@ -33,8 +33,13 @@ Private Chromium checks used simulated phone and desktop widths.
 The updated historical walkthrough passed 22 cases at each width,
 unsupported 0872, bookmark retry, and all 64 pages of other listings.
 The former midday slider and today's total-use slider answer different
-questions. See the replay above. No pending edits or blockers.
-No hosting, publication, selector, baseline, or private store changes.
+questions. See the replay above.
+
+After P13e.7, the owner requested a local preview update. Verified
+`8dc38cc5` via `npm start` and stopped the server. The comparison baseline
+stayed unchanged. Roadmap clarification only since then. Checked links
+and diff. No code tests for this edit. Separate guide, site, Vite, and
+test edits are pending in the working tree. Preserve them.
 
 ## Next steps
 
@@ -47,8 +52,10 @@ No hosting, publication, selector, baseline, or private store changes.
 > .enket/catalogues/8dc38cc5/ store and ledger, .enket/remaining/split/,
 > .enket/market-jan01, .enket/owner-plans.json, .enket/nation/confirmed.json,
 > selectors, and preview. Follow audit/market/processing.md on copies.
-> Rebuild and restore editions, verify quiet and substantial updates,
-> reconcile losses and all four homes on every supply, and check privacy,
+> First test the [operator workflow](ROADMAP.md#make-the-catalogue-manageable-first)
+> with the stale 5024 Lumo Basic preview. Then rebuild and restore editions,
+> verify quiet and substantial updates, and reconcile losses across
+> all four homes on every supply. Check privacy,
 > performance, rollback, and rights against every roadmap criterion.
 > Verify and commit milestones locally. Report unresolved evidence and
 > owner decisions. Stop before P13f, hosting, activation, or push.

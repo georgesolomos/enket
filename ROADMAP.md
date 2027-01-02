@@ -19,7 +19,7 @@ household can trust that shortlist through a price reset.
 | Order | Household question | Finish with |
 | --- | --- | --- |
 | [P13e.7](#p13e7-comparison-clarity-and-usability) | Which offers can I use and keep? | A tested shortlist on desktop and phone |
-| [P13e.8](#p13e8-catalogue-maintenance-and-final-acceptance) | Can I trust it after prices change? | A reproducible private catalogue and review |
+| [P13e.8](#p13e8-catalogue-maintenance-and-final-acceptance) | Can I trust it after prices change? | A tested update process and a verified private catalogue |
 | [P13f](#p13f-verify-the-release-candidate) | Will it work on my phone after a failed update? | An authorised hosted trial and owner decision |
 | [P13g](#p13g-deploy-the-public-beta) | Can I repeat the choice from the public link? | A separately authorised release and live checks |
 
@@ -205,11 +205,32 @@ repricing. Ask the owner then whether the evidence suffices. Until that
 decision, retain the real price change requirement. This question does
 not block P13e.1–7.
 
-Repeat the [national procedure](review/editions.md#national-edition-pass) on the
-expanded candidate for a quiet refresh and a real substantial price
-change. The [January refresh](audit/market/refresh.md) and synthetic
-reset cover only part of this evidence.
+#### Make the catalogue manageable first
 
+**Why is Lumo Basic unpriced in 5024 when the reviewed edition has an
+estimate?** An older preview still required a meter fee that the retailer
+hadn’t quoted. The [reviewed treatment](audit/market/estimates.md#metering-notices) leaves
+that fee unknown and warns the household. A successful build alone cannot
+tell the operator which answer a household sees.
+
+- Provide one documented [manual update path](DECISIONS.md#catalogue-maintenance)
+  from collection through review to verifying the local preview. Routine
+  updates should require no hand-editing of selector files. Show which
+  items need a decision, why, and how to resume after resolving them.
+- Give the operator one private summary of the last collection, failures,
+  missing records, earliest offer end, and changes affecting shortlists.
+  Show the comparison baseline, latest completed assessment, intended
+  preview, and [edition actually served](audit/market/processing.md#how-enket-picks-up-new-plans)
+  by ID and date. Explain any differences and the next action. Evaluate
+  whether a dashboard would help once the workflow is tested.
+- Trace an [unpriced offer](audit/market/counts.md#review-missing-prices-by-supply)
+  to its exact revision, supply, circuit, home, missing terms, and prior
+  review. Flag previously resolved gaps that return. Reuse applicable
+  decisions on unchanged evidence and surface changed dependencies.
+- Keep temporary builds and research replays out of preview selection.
+  Test a failed update, restart, and scratch cleanup on an isolated copy.
+  The last verified edition must remain usable until a replacement passes
+  review. Changing the preview must leave the comparison baseline intact.
 - Use strict TypeScript for new or substantially rewritten update steps.
   Validate external records at entry and keep Node file access separate
   from shared browser types. Reuse existing schemas and verify unchanged
@@ -231,6 +252,20 @@ reset cover only part of this evidence.
   and gaps. Track new, changed, expired, withdrawn, and returning offers.
   Investigate lost choices even on unchanged records. Measure human review
   minutes and item counts separately from collection, waiting, and engineering.
+
+**Ready for final acceptance when** the operator can detect and correct
+a stale preview using the documented path. Reproduce the 5024 mismatch
+on a copy, restart with `npm start`, and verify both the snapshot returned
+by `/v1/latest.json` and the Lumo Basic estimates and meter warning in the
+browser. Record the manual steps and review effort for a routine update.
+
+#### Verify the maintained catalogue
+
+Repeat the [national procedure](review/editions.md#national-edition-pass) on the
+expanded candidate for a quiet refresh and a real substantial price
+change. The [January refresh](audit/market/refresh.md) and synthetic
+reset cover only part of this evidence.
+
 - Repeat [independent price checks](#p13c-verify-prices-and-household-choices)
   and all four journeys on every supply. Report annual and partial outcomes,
   exclusions, gaps, and changed leaders by network, class, and home.
