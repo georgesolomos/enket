@@ -144,6 +144,18 @@
     </p>
   </details>
   <details>
+    <summary>How accurate are the estimates?</summary>
+    <p>
+      Enket uses typical household electricity use, solar generation, and published plan rates to
+      estimate your costs. Your actual bill will depend on your habits, the weather, and any changes
+      to electricity prices.
+    </p>
+    <p>
+      If two plans are only a few dollars apart, consider which one better suits your routine and
+      how much effort the savings require.
+    </p>
+  </details>
+  <details>
     <summary>Why doesn’t Enket import NEM12 files?</summary>
     <p>
       A NEM12 file is a history of your meter readings. It can tell you when you bought power from

@@ -4,10 +4,10 @@
 
 ## Checkpoint
 
-From `f0636a2`. The [guide](site/ui/HowItWorks.svelte) groups its four
-collapsed sections under Other questions. The switching checklist comes
-first so households can confirm whether fees, meter requirements, or
-battery control could change their choice before signing up.
+From `6227567`. The [guide](site/ui/HowItWorks.svelte) now explains
+estimate accuracy just after the switching checklist. When prices are
+close, compare the effort each routine requires. Weather, habits, and
+rate changes can affect which plan costs less.
 
 Formatting, diff review, site build, release checks, and four focused
 phone guide cases passed. The working tree included a separate privacy

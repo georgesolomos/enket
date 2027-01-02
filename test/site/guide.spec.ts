@@ -30,10 +30,13 @@ test('The guide opens offline and preserves a partly entered home', async ({ pag
   ])
   await expect(guide.locator('summary')).toHaveText([
     'What to check before switching',
+    'How accurate are the estimates?',
     'Why doesn’t Enket import NEM12 files?',
     'Where the figures come from',
     'How to report an error',
   ])
+  await guide.getByText('How accurate are the estimates?').press('Enter')
+  await expect(guide.getByText('If two plans are only a few dollars apart')).toBeVisible()
   await guide.getByText('Why doesn’t Enket import NEM12 files?').press('Enter')
   await expect(guide.getByText(/2 kWh going to the grid/)).toBeVisible()
   await expect(guide.getByText(/applying new prices/)).toBeVisible()
