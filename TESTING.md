@@ -4,40 +4,51 @@
 
 ## Running the checks
 
-**Documentation only** — Check claims against the implementation and
-available results, resolve local links and anchors, and review the diff.
+Run from the repository root with [Node 26](README.md#setup-and-checks).
+Choose one starting point. A fresh checkout includes all portable fixtures.
 
-**Code** — Follow [setup](README.md#setup-and-checks) and run from the
-repository root with Node 26. A fresh checkout has all the portable inputs.
+| Change | Verification |
+| --- | --- |
+| Documentation only | Check claims against code and results, resolve links and anchors, and review the diff. |
+| Source or tests | `mise exec -- npm run check:coverage` |
+| Other code or tooling | `mise exec -- npm run check` |
 
-```sh
-mise exec -- npm run check
-mise exec -- npm run test:coverage
-```
+Both commands check formatting, lint, types, both Svelte workspaces,
+the full Node suite, and the [Free 4 probe](audit/p8b.md#reproduce-the-experiment).
+`check:coverage` runs that suite once with [coverage thresholds](#coverage-and-ci).
+Use `test:coverage` alone to repeat just that step.
 
-`check` runs formatting, lint, TypeScript, both Svelte workspaces, Node
-tests, and the [Free 4 probe](audit/p8b.md#reproduce-the-experiment).
-Run coverage for source or test changes. Add **every applicable row**
-below. Run package scripts with `mise exec -- npm run <script>`. Install the
+Add every applicable check below with `mise exec -- npm run <script>`. Install the
 [browsers](README.md#working-on-the-interface) for the affected suites.
 
 | What changed? | Also run |
 | --- | --- |
 | Shared engine | `test:browser` for [Node and worker parity](test/worker/parity.mjs), including invalid inputs |
 | Dates or clocks | [Boundary cases in eight host zones](#time) |
-| Shared components or showcase | [Playwright component checks](#playwright-component-checks) and a [visual comparison](test/browser.md#comparison-review-checks) on desktop and phone |
+| Shared components or showcase | [`test:showcase`](#playwright-component-checks) and a [visual comparison](test/browser.md#comparison-review-checks) on desktop and phone |
 | Site, shared comparison UI, or release configuration | `test:site` for [release isolation and built journeys](#built-website) |
+| Market pricing | [Whole-market comparison](#whole-market-comparison) |
 | National results, files, or worker | [Prices, isolation, updates, and recovery](#national-comparison-and-validation) |
 | Research or catalogue coverage | Portable expectations and available [private replays](#private-replays) |
 | Historical pilot or regional release | [Regional checks](test/national.md#historical-regional-checks) with the [matching store](review/README.md#catalogue-checks) |
 | Hypothetical credit correction | [Pilot expectations](test/integration/offers/free4.test.ts) and the scoped Free 4 probe |
 
-To isolate a failure, run a file or select a named case.
+### Focused Node tests
+
+While editing, run the closest rule test or a named household case.
+Pass flags before paths. Confirm the expected name and count in the
+output. A pattern matching nothing can report the file as one passing test.
 
 ```sh
-mise exec -- node --test src/rates.test.ts
+mise exec -- node --test src/national/sales.test.ts
 mise exec -- node --test --test-name-pattern="Zero export" test/integration/home/australia.test.ts
 ```
+
+For repeated edits, add `--watch` before `--test` in either command.
+To start with the full suite and rerun affected files on changes, use
+`mise exec -- npm run test:watch`. Stop with Ctrl+C before verification.
+If watching fails with `EMFILE` in a sandbox, use one-off runs. Run
+[seeded checks](#time) separately.
 
 ## Choosing the test boundary
 
@@ -121,19 +132,16 @@ The site and Storybook share [household assertions](test/helpers/households.ts).
 
 ### Playwright component checks
 
-Run `mise exec -- npx playwright test`. It builds Storybook once per run.
-Run `build:storybook` separately to avoid overwriting the same files.
-See [focused runs](test/browser.md#playwright-component-checks) and
-[live reload checks](test/browser.md#storybook-development-checks).
+`test:showcase` builds Storybook once. Run `build:storybook` separately
+to avoid overwriting files. See [focused runs](test/browser.md#playwright-component-checks)
+and [live reload](test/browser.md#storybook-development-checks).
 
 ### Built website
 
-`mise exec -- npm run test:site` builds the site, checks the release files,
-and exercises the Vite worker offline with fictional data. Chromium runs
-the full suite. WebKit and Firefox repeat the shared household journeys,
-bookmarks, and privacy checks on desktop and emulated phone. Use the
-[failure guide](test/browser.md#finding-a-failure) to locate a case. For
-interface changes, repeat the [private walkthrough](#private-website) when available.
+`test:site` builds and checks the release, then exercises the worker
+offline with fictional data. See [browser coverage](test/browser.md#site)
+and [failure traces](test/browser.md#finding-a-failure). For interface
+changes, repeat the [private walkthrough](#private-website) when available.
 
 ## National comparison and validation
 
@@ -141,9 +149,9 @@ For shared tariffs, exercise [scoped membership](src/ingest/share.test.ts)
 and compare the [complete ledger](audit/market/nation.md#shared-terms)
 with the ungrouped selection. Verify the exact local keys independently.
 
-Run the [annual and household suites](test/national.md#annual-prices-and-local-bands)
-in [eight zones](#time), check [bundle isolation](test/national.md#bundle-isolation),
-and run `test:browser`. Check updates and recovery below.
+Run the [annual suite](test/national.md#annual-prices-and-local-bands) in
+[eight zones](#time). Check [bundle isolation](test/national.md#bundle-isolation),
+updates, and worker recovery below.
 
 ### National updates
 
@@ -152,8 +160,9 @@ that a missed refresh preserves prices and rollback respects withdrawals.
 
 ### Worker recovery
 
-[Compare Node and Chromium](test/national.md#worker-recovery) after a failed
-refresh or superseded visit. Verify which snapshot the next offline edit uses.
+Run [worker tests and `test:browser`](test/national.md#worker-recovery).
+After a failed refresh or superseded visit, verify which snapshot the
+next offline edit uses.
 
 ### Local benchmarks
 
@@ -199,14 +208,11 @@ and reject exclusive tests. Coverage includes unloaded TypeScript under
 
 ### GitHub Actions
 
-All 13 [jobs](.github/workflows/check.yml) must pass. `checks` runs static
-checks and the probe, and `coverage` runs Node tests once. The `worker` job
-checks Node and Chromium parity. Separate jobs run the Chromium desktop
-and phone [projects](test/site/playwright.config.ts). Firefox and WebKit
-each run both sizes in one job. Keep the matrix filters in sync with
-the full Playwright test list.
-Six [showcase shards](test/browser.md#playwright-component-checks) each
-build Storybook. See [historical hosted timings](test/ci.md).
+All [CI jobs](.github/workflows/check.yml) must pass. `checks` runs static
+checks and the probe, `coverage` runs Node tests, and `worker` checks
+Chromium parity. Keep [site projects](test/site/playwright.config.ts)
+and [showcase shards](test/browser.md#playwright-component-checks) in
+sync with the full Playwright list. See [historical timings](test/ci.md).
 
 ### Chromium sandbox
 

@@ -119,7 +119,8 @@ Use `mise exec -- npm run <script>` for the other tasks below.
 | --- | --- |
 | `storybook` | Develop [components with fictional plans](http://127.0.0.1:6006/?path=/story/examples-landing-page--first-visit) |
 | `check` | Check formatting, lint, types, and portable tests |
-| `test:coverage` | Measure engine coverage |
+| `check:coverage` | Run the same checks with engine coverage |
+| `test:watch` | Rerun affected Node tests as files change |
 
 The [testing guide](TESTING.md#running-the-checks) lists the checks for
 each type of change. Install Chromium’s headless shell for browser tests

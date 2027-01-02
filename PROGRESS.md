@@ -3,6 +3,17 @@
 **2 January 2027 UTC · [P13e.5](audit/market/switching.md) passed
 locally. [P13e.6](#next-steps) is next. The comparison stays private.**
 
+## Local Node checks
+
+From ceb2c14, verified the [zero-export reversal](TESTING.md#focused-node-tests)
+by name. A mistyped filter can pass with only the filename. Use
+`check:coverage` for source or test changes to avoid a second full run.
+Node 26.15.1 passed both `check` and `check:coverage` (2,304 each,
+99.42% lines, 95.32% branches). Watch mode hit `EMFILE` in the sandbox.
+Outside it, all tests passed and touching the sales test reran only its
+three cases. Stopped the watcher. Tooling and guides only. No pricing
+changes, browser runs, private replays, or outstanding edits.
+
 ## Additional pricing coverage
 
 **2 January 2027 UTC · from e5239e4.** With 10 kW solar, 32 kWh

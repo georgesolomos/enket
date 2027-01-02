@@ -1,7 +1,8 @@
 # Finding a test
 
-Start with [which checks to run](../TESTING.md#running-the-checks).
-For a single rule, look beside its implementation in [src](../src/).
+[Run a file or named case](../TESTING.md#focused-node-tests) while editing.
+[Verify the change](../TESTING.md#running-the-checks) before committing.
+Find rule tests beside their implementation in [src](../src/).
 For a household decision, follow the same example through the layers below.
 
 | What do you need to check? | Where to look | npm script |

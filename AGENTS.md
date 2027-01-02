@@ -68,8 +68,12 @@ unfinished one in [delivery order](ROADMAP.md#phases-and-completion-criteria).
 ## Implementation and checks
 
 Use Node 26 via `mise exec --`, native ESM TypeScript, and locked
-dependencies. Run [required checks and replays](TESTING.md#running-the-checks).
-Fresh checkouts lack private archives.
+dependencies. Start with a [focused run](TESTING.md#focused-node-tests).
+Confirm the intended case ran. Prefer one-off runs for agent work and
+stop any watchers before verification. For source or test changes, run
+`mise exec -- npm run check:coverage` once, then add all applicable
+[checks and replays](TESTING.md#running-the-checks). Fresh checkouts
+lack private archives.
 
 Keep temporary logs, screenshots, and experiments together under
 `.enket/scratch/<task>/`. Keep replay inputs and reviewed editions
